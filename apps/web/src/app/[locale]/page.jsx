@@ -37,10 +37,10 @@ export default async function Home({ params }) {
         explore: "اكتشف المزيد",
         mascotAlt: "شخصية The Software Guys",
         sealAlt: "شعار The Software Guys",
-        navigationTitle: dictionary.marketing.footer.navigation,
-        contactTitle: dictionary.marketing.footer.contact,
-        emailUs: dictionary.marketing.footer.emailUs,
-        notAvailable: dictionary.marketing.footer.notAvailable,
+        navigationTitle: dictionary.publicSite?.footer?.navigation || "التنقل",
+        contactTitle: dictionary.publicSite?.footer?.contact || "تواصل معنا",
+        emailUs: dictionary.publicSite?.footer?.emailUs || "راسلنا عبر البريد",
+        notAvailable: dictionary.publicSite?.footer?.notAvailable || "غير متاح حالياً",
       }
     : {
         primaryNavigation: "Primary navigation",
@@ -51,10 +51,10 @@ export default async function Home({ params }) {
         explore: "Explore",
         mascotAlt: "The Software Guys mascot",
         sealAlt: "The Software Guys seal",
-        navigationTitle: dictionary.marketing.footer.navigation,
-        contactTitle: dictionary.marketing.footer.contact,
-        emailUs: dictionary.marketing.footer.emailUs,
-        notAvailable: dictionary.marketing.footer.notAvailable,
+        navigationTitle: dictionary.publicSite?.footer?.navigation || "Navigation",
+        contactTitle: dictionary.publicSite?.footer?.contact || "Contact",
+        emailUs: dictionary.publicSite?.footer?.emailUs || "Email Us",
+        notAvailable: dictionary.publicSite?.footer?.notAvailable || "N/A",
       };
   const organization = { "@context": "https://schema.org", "@type": "Organization", name: "The Software Guys", url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001" };
   return <>
