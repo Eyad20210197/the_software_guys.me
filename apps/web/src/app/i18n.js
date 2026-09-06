@@ -119,6 +119,10 @@ const dictionaries = {
       footer: {
         text: "نحوّل فكرتك إلى برمجيات حقيقية — بصورة أسرع وأذكى.",
         copyright: "© 2026 The Software Guys",
+        navigation: "التنقل",
+        contact: "تواصل معنا",
+        emailUs: "راسلنا عبر البريد",
+        notAvailable: "غير متاح حالياً",
       },
     },
     auth: {
@@ -597,6 +601,10 @@ const dictionaries = {
       footer: {
         text: "We turn your idea into real software — faster and smarter.",
         copyright: "© 2026 The Software Guys",
+        navigation: "Navigation",
+        contact: "Contact",
+        emailUs: "Email Us",
+        notAvailable: "N/A",
       },
     },
     auth: {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Code2, Database, Layers3, Menu, Smartphone, X } from "lucide-react";
 import { useState } from "react";
 import PublicProjects from "../projects/PublicProjects.jsx";
+import Footer from "./Footer.jsx";
 
 const serviceIcons = { code: Code2, mobile: Smartphone, database: Database, layers: Layers3 };
 function localHref(href, locale) {
@@ -50,6 +51,6 @@ export default function MarketingHome({ locale, content, messages, projectMessag
 
     {contact && <section className="contact" id="contact"><div className="section-inner contact-box"><div><p className="mini">{contact.label}</p><h2>{contact.title}<br /><span>{contact.accent}</span></h2></div><div><p>{contact.summary}</p><Link className="button primary" href={inquiryHref}>{contact.ctaLabel} <ArrowRight size={18} /></Link></div></div></section>}
 
-    {footer && <footer><div className="section-inner footer-inner"><div><a className="wordmark footer-mark" href="#top">THE SOFTWARE<br />GUYS</a><p>{footer.title}</p></div><div className="footer-links">{navigation.map((item) => <Link href={localHref(item.href, locale)} key={item.id}>{item.title}</Link>)}</div><p className="copyright">{footer.summary}</p></div></footer>}
+    <Footer locale={locale} footer={footer} navigation={navigation} messages={messages} />
   </main>;
 }

@@ -28,8 +28,34 @@ export default async function Home({ params }) {
   const dictionary = getDictionary(locale);
   const content = await getHomeContent(locale);
   const messages = locale === "ar"
-    ? { primaryNavigation: "التنقل الرئيسي", home: "الصفحة الرئيسية", menu: "فتح أو إغلاق القائمة", startProject: "ابدأ مشروعك", seeWork: "شاهد أعمالنا", explore: "اكتشف المزيد", mascotAlt: "شخصية The Software Guys", sealAlt: "شعار The Software Guys" }
-    : { primaryNavigation: "Primary navigation", home: "Home", menu: "Open or close menu", startProject: "Start a project", seeWork: "See our work", explore: "Explore", mascotAlt: "The Software Guys mascot", sealAlt: "The Software Guys seal" };
+    ? {
+        primaryNavigation: "التنقل الرئيسي",
+        home: "الصفحة الرئيسية",
+        menu: "فتح أو إغلاق القائمة",
+        startProject: "ابدأ مشروعك",
+        seeWork: "شاهد أعمالنا",
+        explore: "اكتشف المزيد",
+        mascotAlt: "شخصية The Software Guys",
+        sealAlt: "شعار The Software Guys",
+        navigationTitle: dictionary.marketing.footer.navigation,
+        contactTitle: dictionary.marketing.footer.contact,
+        emailUs: dictionary.marketing.footer.emailUs,
+        notAvailable: dictionary.marketing.footer.notAvailable,
+      }
+    : {
+        primaryNavigation: "Primary navigation",
+        home: "Home",
+        menu: "Open or close menu",
+        startProject: "Start a project",
+        seeWork: "See our work",
+        explore: "Explore",
+        mascotAlt: "The Software Guys mascot",
+        sealAlt: "The Software Guys seal",
+        navigationTitle: dictionary.marketing.footer.navigation,
+        contactTitle: dictionary.marketing.footer.contact,
+        emailUs: dictionary.marketing.footer.emailUs,
+        notAvailable: dictionary.marketing.footer.notAvailable,
+      };
   const organization = { "@context": "https://schema.org", "@type": "Organization", name: "The Software Guys", url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001" };
   return <>
     <MarketingHome locale={locale} content={content} messages={messages} projectMessages={dictionary.projects} />
