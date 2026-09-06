@@ -1,0 +1,68 @@
+name: softwareguys-production
+
+x-api-environment: &api-environment
+  NODE_ENV: production
+  PORT: 4000
+  WEB_ORIGIN: ${WEB_ORIGIN:?Set the exact HTTPS Vercel production origin}
+  DATABASE_URL: postgres://${POSTGRES_USER:?Set POSTGRES_USER}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB}
+  DB_POOL_MAX: ${DB_POOL_MAX:-5}
+  SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-tsg_session}
+  SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-168}
+  INVITATION_TTL_HOURS: ${INVITATION_TTL_HOURS:-48}
+  PUBLIC_API_URL: ${PUBLIC_API_URL:?Set the public HTTPS API URL}
+  UPLOADS_DIRECTORY: apps/api/uploads
+  STORAGE_PROVIDER: cloudinary
+  CLOUDINARY_URL: ${CLOUDINARY_URL:?Set the secret Cloudinary URL}
+  CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-softwareguys/projects}
+  TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+  INQUIRY_HASH_SECRET: ${INQUIRY_HASH_SECRET:?Set a random value of at least 32 characters}
+  INQUIRY_DRAFT_TTL_DAYS: ${INQUIRY_DRAFT_TTL_DAYS:-14}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment: *api-environment
+    command: ["node", "apps/api/src/infrastructure/database/migrate.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment: *api-environment
+    expose: ["4000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 15s
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+

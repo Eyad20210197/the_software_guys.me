@@ -12,6 +12,7 @@
     "identity:bootstrap-admin": "node --env-file-if-exists=.env src/features/identity/bootstrap-admin.js"
   },
   "dependencies": {
+    "cloudinary": "2.11.0",
     "cors": "2.8.6",
     "express": "5.2.1",
     "helmet": "8.3.0",

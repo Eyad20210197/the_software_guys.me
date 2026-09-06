@@ -11,6 +11,7 @@ import { createProjectsRepository } from "./features/projects/projects.repositor
 import { createProjectsService } from "./features/projects/projects.service.js";
 import { createProjectsRouter } from "./features/projects/projects.routes.js";
 import { createLocalProjectStorage } from "./features/projects/local-project-storage.js";
+import { createCloudinaryProjectStorage } from "./features/projects/cloudinary-project-storage.js";
 import { initializeInquiryModels } from "./features/inquiries/inquiries.models.js";
 import { createInquiriesRepository } from "./features/inquiries/inquiries.repository.js";
 import { createInquiriesService } from "./features/inquiries/inquiries.service.js";
@@ -51,10 +52,9 @@ const identityRouter = createIdentityRouter(identityService, {
 const uploadsDirectory = path.resolve(config.UPLOADS_DIRECTORY, "projects");
 const projectModels = initializeProjectModels(database, models);
 const projectsRepository = createProjectsRepository(database, projectModels);
-const projectStorage = createLocalProjectStorage({
-  rootDirectory: uploadsDirectory,
-  publicApiUrl: config.PUBLIC_API_URL,
-});
+const projectStorage = config.STORAGE_PROVIDER === "cloudinary"
+  ? createCloudinaryProjectStorage({ cloudinaryUrl: config.CLOUDINARY_URL, folder: config.CLOUDINARY_FOLDER })
+  : createLocalProjectStorage({ rootDirectory: uploadsDirectory, publicApiUrl: config.PUBLIC_API_URL });
 const projectsService = createProjectsService(
   projectsRepository,
   identityService,
@@ -116,6 +116,9 @@ const app = createApp({
   contentRouter,
   reportingRouter,
   uploadsDirectory,
+  serveLocalUploads: config.STORAGE_PROVIDER === "local",
+  trustProxyHops: config.TRUST_PROXY_HOPS,
+  requestLogging: config.NODE_ENV === "production",
 });
 const server = app.listen(config.PORT, "0.0.0.0", () =>
   console.info("API listening on port " + config.PORT),

@@ -1,6 +1,7 @@
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
+import { randomUUID } from "node:crypto";
 import { ApiError } from "./features/identity/identity.errors.js";
 
 export function createApp({
@@ -13,10 +14,31 @@ export function createApp({
   contentRouter,
   reportingRouter,
   uploadsDirectory,
+  serveLocalUploads = true,
+  trustProxyHops = 0,
+  requestLogging = false,
   logger = console,
 }) {
   const app = express();
   app.disable("x-powered-by");
+  if (trustProxyHops) app.set("trust proxy", trustProxyHops);
+  app.use((request, response, next) => {
+    const requestId = request.get("x-request-id")?.slice(0, 100) || randomUUID();
+    response.set("X-Request-ID", requestId);
+    response.locals.requestId = requestId;
+    if (requestLogging) {
+      const startedAt = performance.now();
+      response.on("finish", () => logger.info(JSON.stringify({
+        type: "http_request",
+        requestId,
+        method: request.method,
+        path: request.path,
+        status: response.statusCode,
+        durationMs: Math.round(performance.now() - startedAt),
+      })));
+    }
+    next();
+  });
   app.use(helmet());
   app.use(cors({ origin: webOrigin, credentials: true }));
   app.use(express.json({ limit: "100kb" }));
@@ -46,7 +68,7 @@ export function createApp({
       response.status(503).json({ status: "unavailable" });
     }
   });
-  if (uploadsDirectory) {
+  if (uploadsDirectory && serveLocalUploads) {
     app.use(
       "/media/projects",
       (request, response, next) => {
@@ -77,7 +99,7 @@ export function createApp({
           : error.type === "entity.too.large"
             ? 413
             : 500;
-    if (status === 500) logger.error("Request failed", { name: error.name });
+    if (status === 500) logger.error("Request failed", { name: error.name, requestId: response.locals.requestId });
     response.status(status).json({
       error: {
         code:

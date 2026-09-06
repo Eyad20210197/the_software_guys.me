@@ -44,3 +44,13 @@ test('public project media permits cross-origin embedding by the web app', async
     assert.equal(response.headers.get('cross-origin-resource-policy'), 'cross-origin');
   }, { uploadsDirectory: 'apps/api/nonexistent-media-test' });
 });
+test('production request logs are structured and omit queries and request data', async () => {
+  const entries = [];
+  const logger = { info: value => entries.push(JSON.parse(value)), error() {} };
+  await withServer(async () => {}, async url => {
+    const response = await fetch(url + '/api/v1/health?token=private');
+    assert.ok(response.headers.get('x-request-id'));
+  }, { requestLogging: true, logger });
+  assert.equal(entries[0].path, '/api/v1/health');
+  assert.equal(JSON.stringify(entries).includes('private'), false);
+});

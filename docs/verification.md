@@ -110,3 +110,25 @@ Do not assume all Sequelize usage is affected, or dismiss it without checking re
 Latest stable Sequelize installed: 6.37.8. The automatic fix proposes obsolete Sequelize 3.30.0;
 that downgrade was not applied. Resolve with a maintained fix or reviewed compatible remediation
 and integration tests before launch. No forced transitive-major override was introduced.
+
+## Phase 7 deployment preparation
+
+- Cloudinary SDK 2.11.0 is pinned in the API. A signed server-side storage adapter accepts only the
+  existing JPEG/PNG/WebP allow-list, returns `f_auto`/`q_auto` CDN URLs, and invalidates delivery
+  caches when a failed upload must be removed. The API secret is never sent to the browser.
+- Local storage remains the default for development. Production fails configuration validation when
+  `STORAGE_PROVIDER=cloudinary` lacks `CLOUDINARY_URL`.
+- The Coolify production Compose definition keeps PostgreSQL private, runs migrations before the
+  API, adds readiness health checks and graceful stop time, and enables one explicitly bounded
+  reverse-proxy hop. The Vercel build allows Cloudinary image delivery and adds referrer, framing,
+  MIME-sniffing, and device-permission response headers.
+- Production API requests receive correlation IDs and emit structured duration/status logs without
+  query strings, cookies, bodies, contact data, or IP addresses.
+- Forty API tests pass, including the Cloudinary adapter and redacted request-logging contracts. Root lint, the production
+  Next.js build, and production Compose configuration validation pass.
+- `npm audit --omit=dev` continues to report the two moderate Sequelize/transitive UUID findings.
+  The affected UUID buffer-writing APIs are not called by this application. npm proposes an unsafe
+  Sequelize 3 downgrade, so no forced fix was applied; recheck for a maintained upstream resolution
+  before launch.
+- Existing Arabic application content was not rewritten. `docs/content-language.md` records the
+  Egyptian Arabic youth-tone requirement for any future new copy.
