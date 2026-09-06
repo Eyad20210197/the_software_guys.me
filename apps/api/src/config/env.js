@@ -8,6 +8,10 @@ const schema = z.object({
   SESSION_COOKIE_NAME: z.string().regex(/^[A-Za-z0-9_-]+$/).default('tsg_session'),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(24 * 30).default(168),
   INVITATION_TTL_HOURS: z.coerce.number().int().min(1).max(24 * 14).default(48),
+  PUBLIC_API_URL: z.url().default('http://localhost:4000'),
+  UPLOADS_DIRECTORY: z.string().min(1).default('apps/api/uploads'),
+  INQUIRY_HASH_SECRET: z.string().min(32),
+  INQUIRY_DRAFT_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(14),
 });
 export function readEnv(source = process.env) {
   const result = schema.safeParse(source);

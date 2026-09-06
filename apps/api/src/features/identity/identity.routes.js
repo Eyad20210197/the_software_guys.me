@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { ApiError } from './identity.errors.js';
 import { ROLES } from './identity.constants.js';
+import { createAuthenticationMiddleware, readCookies, requestContext } from './identity.middleware.js';
 
 const credentialsSchema = z.object({
   email: z.email().max(320),
@@ -21,25 +22,6 @@ const invitationSchema = z.object({
 const statusSchema = z.object({ isActive: z.boolean() }).strict();
 const tokenParameterSchema = z.object({ token: z.string().min(32).max(200) });
 const userParameterSchema = z.object({ userId: z.uuid() });
-
-function readCookies(header = '') {
-  return Object.fromEntries(header.split(';').flatMap(part => {
-    const separator = part.indexOf('=');
-    if (separator < 0) return [];
-    try {
-      return [[decodeURIComponent(part.slice(0, separator).trim()), decodeURIComponent(part.slice(separator + 1).trim())]];
-    } catch {
-      return [];
-    }
-  }));
-}
-
-function requestContext(request) {
-  return {
-    ipAddress: request.ip,
-    userAgent: request.get('user-agent'),
-  };
-}
 
 function setSessionCookie(response, cookieName, session, isProduction) {
   response.cookie(cookieName, session.token, {
@@ -63,17 +45,7 @@ function parse(schema, value) {
 
 export function createIdentityRouter(identityService, { cookieName, isProduction }) {
   const router = Router();
-
-  async function authenticate(request, response, next) {
-    try {
-      const token = readCookies(request.get('cookie'))[cookieName];
-      request.auth = await identityService.authenticate(token);
-      request.sessionToken = token;
-      next();
-    } catch (error) {
-      next(error);
-    }
-  }
+  const authenticate = createAuthenticationMiddleware(identityService, cookieName);
 
   router.post('/auth/sign-in', async (request, response) => {
     const input = parse(credentialsSchema, request.body);

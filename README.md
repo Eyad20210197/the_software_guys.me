@@ -1,6 +1,6 @@
 # The Software Guys
-Bilingual portfolio and sales platform at the foundation milestone.
-Existing homepage preserved for redesign; dashboards/business workflows are not built yet.
+Bilingual portfolio and sales platform with the foundation, staff identity, and project publishing
+phases implemented. Inquiry and sales workflows remain in later phases.
 
 ## Run locally
 Node 24.15+ within Node 24 LTS; npm 11.
@@ -15,6 +15,7 @@ Readiness endpoint: /api/v1/ready. No demo credentials or records are created.
 - npm test (injected database check; not live PostgreSQL)
 - npm run build
 - npm run db:migrate (requires PostgreSQL)
+- npm run db:migrate:down (reverts the latest migration; use deliberately)
 
 ## Team documentation
 - [Local development and Docker testing](docs/development.md)
@@ -23,6 +24,7 @@ Readiness endpoint: /api/v1/ready. No demo credentials or records are created.
 - [Permissions](docs/permissions.md)
 - [Feature roadmap/task template](docs/features/roadmap.md)
 - [Identity feature contract](docs/features/identity.md)
+- [Projects feature contract](docs/features/projects.md)
 - [Full implementation plan](docs/implementation-plan.md)
 - [Deployment preparation](docs/deployment.md)
 

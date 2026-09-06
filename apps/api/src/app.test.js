@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from './app.js';
 import { readEnv } from './config/env.js';
-async function withServer(checkDatabase, run) {
-  const server = createApp({ webOrigin: 'http://localhost:3000', checkDatabase }).listen(0, '127.0.0.1');
+async function withServer(checkDatabase, run, options = {}) {
+  const server = createApp({ webOrigin: 'http://localhost:3000', checkDatabase, ...options }).listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   try { await run('http://127.0.0.1:' + server.address().port); }
   finally { await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
@@ -36,4 +36,11 @@ test('invalid configuration does not leak secrets', () => {
     assert.ok(!error.message.includes('secret'));
     return true;
   });
+});
+test('public project media permits cross-origin embedding by the web app', async () => {
+  await withServer(async () => {}, async url => {
+    const response = await fetch(url + '/media/projects/missing.png');
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get('cross-origin-resource-policy'), 'cross-origin');
+  }, { uploadsDirectory: 'apps/api/nonexistent-media-test' });
 });

@@ -9,6 +9,10 @@ x-api-environment: &api-environment
   SESSION_COOKIE_NAME: tsg_session
   SESSION_TTL_HOURS: 168
   INVITATION_TTL_HOURS: 48
+  PUBLIC_API_URL: http://localhost:${API_PORT:-4000}
+  UPLOADS_DIRECTORY: apps/api/uploads
+  INQUIRY_HASH_SECRET: ${INQUIRY_HASH_SECRET:-softwareguys-dev-inquiry-secret-change-me}
+  INQUIRY_DRAFT_TTL_DAYS: 14
 
 services:
   postgres:
@@ -22,7 +26,11 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-softwareguys} -d ${POSTGRES_DB:-softwareguys}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-softwareguys} -d ${POSTGRES_DB:-softwareguys}",
+        ]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -39,6 +47,16 @@ services:
         condition: service_healthy
     restart: "no"
 
+  media-init:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    user: "0:0"
+    command: ["chown", "-R", "node:node", "/app/apps/api/uploads"]
+    volumes:
+      - project-media:/app/apps/api/uploads
+    restart: "no"
+
   api:
     build:
       context: .
@@ -46,11 +64,21 @@ services:
     environment: *api-environment
     ports:
       - "127.0.0.1:${API_PORT:-4000}:4000"
+    volumes:
+      - project-media:/app/apps/api/uploads
     depends_on:
       migrate:
         condition: service_completed_successfully
+      media-init:
+        condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/api/v1/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:4000/api/v1/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -66,13 +94,20 @@ services:
       NODE_ENV: production
       PORT: 3000
       HOSTNAME: 0.0.0.0
+      API_INTERNAL_URL: http://api:4000
     ports:
       - "127.0.0.1:${WEB_PORT:-3001}:3000"
     depends_on:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/ar').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:3000/ar').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -80,3 +115,4 @@ services:
 
 volumes:
   postgres-data:
+  project-media:

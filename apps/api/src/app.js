@@ -3,7 +3,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import { ApiError } from './features/identity/identity.errors.js';
 
-export function createApp({ webOrigin, checkDatabase, identityRouter, logger = console }) {
+export function createApp({ webOrigin, checkDatabase, identityRouter, projectsRouter, inquiriesRouter, uploadsDirectory, logger = console }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -23,7 +23,15 @@ export function createApp({ webOrigin, checkDatabase, identityRouter, logger = c
     try { await checkDatabase(); response.json({ status: 'ready' }); }
     catch { response.status(503).json({ status: 'unavailable' }); }
   });
+  if (uploadsDirectory) {
+    app.use('/media/projects', (request, response, next) => {
+      response.set('Cross-Origin-Resource-Policy', 'cross-origin');
+      next();
+    }, express.static(uploadsDirectory, { maxAge: '1d', immutable: false }));
+  }
   if (identityRouter) app.use('/api/v1', identityRouter);
+  if (projectsRouter) app.use('/api/v1', projectsRouter);
+  if (inquiriesRouter) app.use('/api/v1', inquiriesRouter);
   app.use((request, response) => response.status(404).json({ error: { code: 'NOT_FOUND', message: 'Endpoint not found.' } }));
   app.use((error, request, response, next) => {
     if (response.headersSent) return next(error);

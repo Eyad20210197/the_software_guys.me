@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { BriefcaseBusiness, FileText, FolderKanban, LayoutDashboard, LoaderCircle, LogOut, Users } from "lucide-react";
 import { apiRequest } from "../../lib/api-client.js";
 import TeamManagement from "./TeamManagement.jsx";
+import ProjectsManagement from "./ProjectsManagement.jsx";
 
 const navigation = {
   "platform-admin": ["overview", "projects", "inquiries", "sales", "content", "users"],
@@ -39,7 +40,7 @@ export default function DashboardShell({ locale, dictionary }) {
         <Link className="dashboard-wordmark" href={`/${locale}`}>THE SOFTWARE<br />GUYS</Link>
         <nav>{items.map(item => {
           const Icon = icons[item];
-          const isAvailable = item === "overview" || (user.role === "platform-admin" && item === "users");
+          const isAvailable = item === "overview" || (item === "projects" && ["platform-admin", "marketing-manager"].includes(user.role)) || (user.role === "platform-admin" && item === "users");
           return isAvailable
             ? <a href={`#${item}`} key={item}><Icon size={18} />{dictionary.dashboard[item]}</a>
             : <span className="nav-disabled" aria-disabled="true" key={item}><Icon size={18} />{dictionary.dashboard[item]}</span>;
@@ -52,6 +53,7 @@ export default function DashboardShell({ locale, dictionary }) {
       <section className="dashboard-main">
         <header><div><p>{dictionary.dashboard.title}</p><h1>{dictionary.dashboard.welcome}{locale === "ar" ? "،" : ","} {user.displayName}</h1></div><span>{dictionary.dashboard.signedInAs} {dictionary.roles[user.role]}</span></header>
         <div className="phase-placeholder" id="overview"><LayoutDashboard size={28} /><h2>{dictionary.dashboard.overview}</h2><p>{dictionary.dashboard.unavailable}</p></div>
+        {["platform-admin", "marketing-manager"].includes(user.role) && <ProjectsManagement locale={locale} dictionary={dictionary} />}
         {user.role === "platform-admin" && <TeamManagement locale={locale} dictionary={dictionary} />}
       </section>
     </main>

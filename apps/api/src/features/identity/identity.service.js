@@ -46,6 +46,17 @@ export function createIdentityService(repository, { sessionTtlHours = 168, invit
   }
 
   return {
+    async recordAudit(actor, event, context = {}, options = {}) {
+      return repository.appendAuditEvent({
+        actorUserId: actor?.id || null,
+        action: event.action,
+        entityType: event.entityType,
+        entityId: String(event.entityId),
+        metadata: event.metadata || {},
+        ...auditContext(context),
+      }, options);
+    },
+
     async signIn({ email, password }, context = {}) {
       const normalizedEmail = normalizeEmail(email);
       const user = await repository.findUserByEmail(normalizedEmail);

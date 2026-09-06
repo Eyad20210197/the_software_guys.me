@@ -9,5 +9,9 @@ const runner = new Umzug({
   migrations: { glob: migrationsPath }, context: database.getQueryInterface(),
   storage: new SequelizeStorage({ sequelize: database }), logger: console,
 });
-try { await database.authenticate(); await runner.up(); }
+try {
+  await database.authenticate();
+  if (process.argv[2] === 'down') await runner.down();
+  else await runner.up();
+}
 finally { await database.close(); }

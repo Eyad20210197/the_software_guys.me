@@ -68,6 +68,9 @@ Exit gate:
 
 ## Phase 2 - Projects, media, and public case studies
 
+Implementation status: application code, local migration, automated checks, staff authoring, and
+public case-study interfaces complete; interactive browser acceptance remains.
+
 Outcome: authorized content staff can create a bilingual project, preview it, and publish a valid
 case study that visitors can browse.
 

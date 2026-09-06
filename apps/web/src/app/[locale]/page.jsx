@@ -6,6 +6,7 @@ import { use } from "react";
 import { ArrowRight, Check, Code2, Database, Layers3, Menu, Smartphone, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import { getDictionary } from "../i18n.js";
+import PublicProjects from "../../components/projects/PublicProjects.jsx";
 
 const serviceIcons = [Code2, Smartphone, Database, Layers3];
 
@@ -49,7 +50,9 @@ export default function Home({ params }) {
         return <article className="service-card" key={slug}><div className="service-number">0{index + 1}</div><div className="icon"><Icon size={23} /></div><h3>{title}</h3><p>{text}</p><a href="#contact">{content.services.explore} <ArrowRight size={16} /></a></article>;
       })}</div></div></section>
 
-      <section className="why" id="work"><div className="section-inner why-grid"><div><p className="mini">{content.why.label}</p><h2>{content.why.title}<br /><span>{content.why.accent}</span><br />{content.why.ending}</h2><p className="body-copy">{content.why.text}</p><a className="text-link" href="#contact">{content.why.cta} <ArrowRight size={18} /></a></div><div className="reasons">{content.why.reasons.map((reason, index) => <div className="reason" key={reason}><span>{String(index + 1).padStart(2, "0")}</span><p>{reason}</p><Check size={18} /></div>)}</div></div></section>
+      <PublicProjects locale={locale} messages={getDictionary(locale).projects} />
+
+      <section className="why" id="why"><div className="section-inner why-grid"><div><p className="mini">{content.why.label}</p><h2>{content.why.title}<br /><span>{content.why.accent}</span><br />{content.why.ending}</h2><p className="body-copy">{content.why.text}</p><a className="text-link" href="#contact">{content.why.cta} <ArrowRight size={18} /></a></div><div className="reasons">{content.why.reasons.map((reason, index) => <div className="reason" key={reason}><span>{String(index + 1).padStart(2, "0")}</span><p>{reason}</p><Check size={18} /></div>)}</div></div></section>
 
       <section className="process"><div className="section-inner"><div className="section-head process-head"><div><p className="mini">{content.process.label}</p><h2>{content.process.title} <span>{content.process.accent}</span><br />{content.process.ending}</h2></div><p>{content.process.text}</p></div><div className="steps">{content.process.steps.map((step, index) => <div className="step" key={step}><span>0{index + 1}</span><h3>{step}</h3>{index < 5 && <ArrowRight className="step-arrow" size={20} />}</div>)}</div></div></section>
 
