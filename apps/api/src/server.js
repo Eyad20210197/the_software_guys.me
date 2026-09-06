@@ -1,24 +1,39 @@
-import { readEnv } from './config/env.js';
-import { createDatabase } from './infrastructure/database/connection.js';
-import { createApp } from './app.js';
-import { initializeIdentityModels } from './features/identity/identity.models.js';
-import { createIdentityRepository } from './features/identity/identity.repository.js';
-import { createIdentityService } from './features/identity/identity.service.js';
-import { createIdentityRouter } from './features/identity/identity.routes.js';
-import path from 'node:path';
-import { initializeProjectModels } from './features/projects/projects.models.js';
-import { createProjectsRepository } from './features/projects/projects.repository.js';
-import { createProjectsService } from './features/projects/projects.service.js';
-import { createProjectsRouter } from './features/projects/projects.routes.js';
-import { createLocalProjectStorage } from './features/projects/local-project-storage.js';
-import { initializeInquiryModels } from './features/inquiries/inquiries.models.js';
-import { createInquiriesRepository } from './features/inquiries/inquiries.repository.js';
-import { createInquiriesService } from './features/inquiries/inquiries.service.js';
-import { createInquiriesRouter } from './features/inquiries/inquiries.routes.js';
+import { readEnv } from "./config/env.js";
+import { createDatabase } from "./infrastructure/database/connection.js";
+import { createApp } from "./app.js";
+import { initializeIdentityModels } from "./features/identity/identity.models.js";
+import { createIdentityRepository } from "./features/identity/identity.repository.js";
+import { createIdentityService } from "./features/identity/identity.service.js";
+import { createIdentityRouter } from "./features/identity/identity.routes.js";
+import path from "node:path";
+import { initializeProjectModels } from "./features/projects/projects.models.js";
+import { createProjectsRepository } from "./features/projects/projects.repository.js";
+import { createProjectsService } from "./features/projects/projects.service.js";
+import { createProjectsRouter } from "./features/projects/projects.routes.js";
+import { createLocalProjectStorage } from "./features/projects/local-project-storage.js";
+import { initializeInquiryModels } from "./features/inquiries/inquiries.models.js";
+import { createInquiriesRepository } from "./features/inquiries/inquiries.repository.js";
+import { createInquiriesService } from "./features/inquiries/inquiries.service.js";
+import { createInquiriesRouter } from "./features/inquiries/inquiries.routes.js";
+import { initializeSalesModels } from "./features/sales/sales.models.js";
+import { createSalesRepository } from "./features/sales/sales.repository.js";
+import { createSalesService } from "./features/sales/sales.service.js";
+import { createSalesRouter } from "./features/sales/sales.routes.js";
+import { initializeContentModels } from "./features/content/content.models.js";
+import { createContentRepository } from "./features/content/content.repository.js";
+import { createContentService } from "./features/content/content.service.js";
+import { createContentRouter } from "./features/content/content.routes.js";
 const config = readEnv();
 const database = createDatabase(config);
-try { await database.authenticate(); }
-catch { console.error('Database connection failed. Check availability and configuration.'); await database.close(); process.exit(1); }
+try {
+  await database.authenticate();
+} catch {
+  console.error(
+    "Database connection failed. Check availability and configuration.",
+  );
+  await database.close();
+  process.exit(1);
+}
 const models = initializeIdentityModels(database);
 const identityRepository = createIdentityRepository(database, models);
 const identityService = createIdentityService(identityRepository, {
@@ -27,34 +42,82 @@ const identityService = createIdentityService(identityRepository, {
 });
 const identityRouter = createIdentityRouter(identityService, {
   cookieName: config.SESSION_COOKIE_NAME,
-  isProduction: config.NODE_ENV === 'production',
+  isProduction: config.NODE_ENV === "production",
 });
-const uploadsDirectory = path.resolve(config.UPLOADS_DIRECTORY, 'projects');
+const uploadsDirectory = path.resolve(config.UPLOADS_DIRECTORY, "projects");
 const projectModels = initializeProjectModels(database, models);
 const projectsRepository = createProjectsRepository(database, projectModels);
-const projectStorage = createLocalProjectStorage({ rootDirectory: uploadsDirectory, publicApiUrl: config.PUBLIC_API_URL });
-const projectsService = createProjectsService(projectsRepository, identityService, projectStorage);
-const projectsRouter = createProjectsRouter(projectsService, identityService, { cookieName: config.SESSION_COOKIE_NAME });
+const projectStorage = createLocalProjectStorage({
+  rootDirectory: uploadsDirectory,
+  publicApiUrl: config.PUBLIC_API_URL,
+});
+const projectsService = createProjectsService(
+  projectsRepository,
+  identityService,
+  projectStorage,
+);
+const projectsRouter = createProjectsRouter(projectsService, identityService, {
+  cookieName: config.SESSION_COOKIE_NAME,
+});
 const inquiryModels = initializeInquiryModels(database, projectModels);
 const inquiriesRepository = createInquiriesRepository(database, inquiryModels);
-const inquiriesService = createInquiriesService(inquiriesRepository, projectsService, identityService, { hashSecret: config.INQUIRY_HASH_SECRET, draftTtlDays: config.INQUIRY_DRAFT_TTL_DAYS });
-const inquiriesRouter = createInquiriesRouter(inquiriesService, identityService, { cookieName: config.SESSION_COOKIE_NAME });
+const inquiriesService = createInquiriesService(
+  inquiriesRepository,
+  projectsService,
+  identityService,
+  {
+    hashSecret: config.INQUIRY_HASH_SECRET,
+    draftTtlDays: config.INQUIRY_DRAFT_TTL_DAYS,
+  },
+);
+const inquiriesRouter = createInquiriesRouter(
+  inquiriesService,
+  identityService,
+  { cookieName: config.SESSION_COOKIE_NAME },
+);
+const salesModels = initializeSalesModels(database, {
+  ...models,
+  ...inquiryModels,
+});
+const salesRepository = createSalesRepository(database, {
+  ...models,
+  ...inquiryModels,
+  ...salesModels,
+});
+const salesService = createSalesService(salesRepository, identityService);
+const salesRouter = createSalesRouter(salesService, identityService, {
+  cookieName: config.SESSION_COOKIE_NAME,
+});
+const contentModels = initializeContentModels(database, models);
+const contentRepository = createContentRepository(database, contentModels);
+const contentService = createContentService(contentRepository, identityService);
+const contentRouter = createContentRouter(contentService, identityService, {
+  cookieName: config.SESSION_COOKIE_NAME,
+});
 const app = createApp({
   webOrigin: config.WEB_ORIGIN,
   checkDatabase: () => database.authenticate(),
   identityRouter,
   projectsRouter,
   inquiriesRouter,
+  salesRouter,
+  contentRouter,
   uploadsDirectory,
 });
-const server = app.listen(config.PORT, '0.0.0.0', () => console.info('API listening on port ' + config.PORT));
+const server = app.listen(config.PORT, "0.0.0.0", () =>
+  console.info("API listening on port " + config.PORT),
+);
 let stopping = false;
 function shutdown() {
   if (stopping) return;
   stopping = true;
   const timeout = setTimeout(() => process.exit(1), 10000);
   timeout.unref();
-  server.close(async () => { await database.close(); clearTimeout(timeout); process.exit(0); });
+  server.close(async () => {
+    await database.close();
+    clearTimeout(timeout);
+    process.exit(0);
+  });
 }
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);

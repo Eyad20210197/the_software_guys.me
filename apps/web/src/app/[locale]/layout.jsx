@@ -11,7 +11,7 @@ export async function generateMetadata({ params }) {
   const { locale } = await params;
   if (!isLocale(locale)) return legacyMetadata;
   const dictionary = getDictionary(locale);
-  return { title: dictionary.metadata.title, description: dictionary.metadata.description };
+  return { metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001"), title: dictionary.metadata.title, description: dictionary.metadata.description };
 }
 
 export function generateStaticParams() {

@@ -114,6 +114,18 @@ export function initializeInquiryModels(database, { Project }) {
         allowNull: true,
         field: "customer_id",
       },
+      ownerId: { type: DataTypes.UUID, allowNull: true, field: "owner_id" },
+      salesStatus: {
+        type: DataTypes.STRING(30),
+        allowNull: false,
+        defaultValue: "unassigned",
+        field: "sales_status",
+      },
+      firstRespondedAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        field: "first_responded_at",
+      },
       contactName: {
         type: DataTypes.STRING(120),
         allowNull: false,

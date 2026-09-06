@@ -1,6 +1,6 @@
 # Project inquiry feature contract
 
-Status: implementation in progress.
+Status: implemented.
 
 ## User outcome
 

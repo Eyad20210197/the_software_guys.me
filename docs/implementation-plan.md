@@ -120,6 +120,11 @@ recovery works; spam controls and duplicate signals have deterministic tests.
 
 ## Phase 4 - Sales workspace
 
+Implementation status: application code, PostgreSQL migration/rollback, scoped APIs, bilingual
+sales workspace, automated isolation checks, indexed query plans, and a Docker-backed
+submit/assign/note/follow-up/deal milestone complete. Final browser acceptance using a published
+project remains.
+
 Outcome: managers can triage and assign inquiries, and employees can manage only their assigned
 commercial work.
 
@@ -141,6 +146,10 @@ Exit gate: the first vertical milestone passes end to end: publish project, subm
 it, and record a follow-up. Cross-employee and cross-role access isolation has integration tests.
 
 ## Phase 5 - Marketing content and public experience
+
+Implementation status: application code, PostgreSQL migration/rollback, bilingual CMS, API-driven
+public homepage/pages, metadata, sitemap, robots, social preview, automated checks, and Docker HTTP
+smoke checks complete; final keyboard, visual, and performance-budget browser acceptance remains.
 
 Outcome: the public site is fully content-managed, bilingual, discoverable, and conversion-ready.
 

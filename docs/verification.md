@@ -5,7 +5,7 @@ Verified on 2026-09-06 with Node 24.15.0:
 - Production Next.js build passed after migration to JavaScript/JSX.
 - ESLint passed. Current checks cover JavaScript and JSX syntax/basic rules;
   framework-specific lint plugins were omitted because their peer ranges reject ESLint 10.
-- Twenty-five API tests passed: foundation behavior plus Identity model/service/route checks for audit
+- Thirty-one API tests passed: foundation behavior plus Identity model/service/route checks for audit
   timestamp defaults, cookie flags,
   origin validation, safe validation errors, credential ambiguity, invitation reuse, role denial,
   session revocation and final-administrator protection.
@@ -40,13 +40,48 @@ Verified on 2026-09-06 with Node 24.15.0:
   append-only audit log.
 - Both `/en/start-project` and `/ar/start-project` returned HTTP 200 from the production-built web
   container, and all web, API, and PostgreSQL containers were healthy.
+- Phase 4 adds customers, inquiry owners and assignment history, attributed notes, follow-ups,
+  deals, immutable stage history, and transactional lifecycle audit events. Platform administrators
+  and sales managers have organization-wide sales scope; employees are restricted to their current
+  ownership ID, and marketing is denied private sales data.
+- Phase 4 service checks cover transactional assignment/customer linking, ambiguous cross-employee
+  404 responses, employee list scoping, follow-up completion, deal stage history, manager-only
+  archive/restore, and marketing-role denial.
+- The Phase 4 migration applied, reverted, and reapplied successfully against PostgreSQL 17 while
+  preserving the existing Ahmed inquiry as unassigned.
+- A Docker-backed HTTP milestone submitted a temporary inquiry, assigned it to John, added an
+  attributed note, scheduled and completed a follow-up, created a deal, and moved it to proposal.
+  Temporary business rows were removed; append-only audit events remain as verification evidence.
+- PostgreSQL `EXPLAIN` selected `inquiries_active_owner_submitted`,
+  `follow_ups_owner_status_due`, and `deals_active_owner_stage` for the representative scoped
+  queues when sequential scans were disabled to confirm index eligibility on the small local data
+  set.
+- The production-built English and Arabic staff routes returned HTTP 200, the scoped admin inbox
+  returned the preserved inquiry, and the API, web, and PostgreSQL containers were healthy.
+- Phase 5 adds reusable bilingual page, section, service, product, navigation, and site-setting
+  records with draft/published/archived lifecycles and transactionally appended audit events.
+- Existing approved homepage, service, and navigation copy was promoted into published content;
+  no invented products, testimonials, metrics, or legal claims were seeded.
+- Thirty-five API tests now pass, including content-role denial, unpublished-content isolation,
+  bilingual page publication checks, and locale-only public responses.
+- The content migration applied, reverted, and reapplied against PostgreSQL 17. The migration check
+  also hardened the Phase 4 rollback to clear customer references before customer-table removal.
+- Live Arabic and English content APIs returned their localized hero copy, four services, and five
+  navigation entries. `/ar`, `/en`, `/en/services`, `/ar/about`, `/sitemap.xml`, and `/robots.txt`
+  returned HTTP 200; the staff content endpoint returned `401` without a session.
+- An authenticated administrator CMS request returned all 21 initial managed records and the
+  verification session was signed out afterward. Both localized Open Graph image routes returned
+  HTTP 200 with `image/png`, and public content returned `max-age=60` with stale revalidation.
+- The public web now renders marketing copy from cached public API queries, includes localized
+  canonical/language metadata, Organization structured data, sitemap/robots policies, localized
+  social previews, and branded recoverable error/not-found states.
 
 ## Outstanding checks
 
-- The local Docker Compose images, PostgreSQL connectivity, and forward migration were verified on
-  2026-09-06. Migration rollback and database restore rehearsal remain unverified.
+- The local Docker Compose images, PostgreSQL connectivity, and Phase 5 migration rollback were
+  verified on 2026-09-06. A full database backup/restore rehearsal remains unverified.
 - Browser visual QA and shared VPS capacity are unverified.
-- Identity, Projects, and Inquiries are implemented in application code, but their HTTPS cookie flow
+- Identity, Projects, Inquiries, Sales, and Marketing Content are implemented in application code, but their HTTPS cookie flow
   and full interactive browser acceptance still need production-like verification. Later business
   features are not implemented; do not deploy as a finished platform.
 - Root .next build files were removed from Git tracking in the subsequent cleanup.
