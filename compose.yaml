@@ -1,0 +1,82 @@
+name: softwareguys-dev
+
+x-api-environment: &api-environment
+  NODE_ENV: development
+  PORT: 4000
+  WEB_ORIGIN: http://localhost:${WEB_PORT:-3001}
+  DATABASE_URL: postgres://${POSTGRES_USER:-softwareguys}:${POSTGRES_PASSWORD:-softwareguys-dev}@postgres:5432/${POSTGRES_DB:-softwareguys}
+  DB_POOL_MAX: 5
+  SESSION_COOKIE_NAME: tsg_session
+  SESSION_TTL_HOURS: 168
+  INVITATION_TTL_HOURS: 48
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-softwareguys}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-softwareguys-dev}
+      POSTGRES_DB: ${POSTGRES_DB:-softwareguys}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-softwareguys} -d ${POSTGRES_DB:-softwareguys}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment: *api-environment
+    command: ["node", "apps/api/src/infrastructure/database/migrate.js"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment: *api-environment
+    ports:
+      - "127.0.0.1:${API_PORT:-4000}:4000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/api/v1/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-4000}
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3001}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/ar').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

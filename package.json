@@ -1,8 +1,28 @@
 {
-  "name": "the-software-guys",
+  "name": "softwareguys",
   "version": "0.1.0",
   "private": true,
-  "scripts": {"dev":"next dev","build":"next build","start":"next start","lint":"next lint"},
-  "dependencies": {"next":"^15.5.0","react":"^19.1.0","react-dom":"^19.1.0","lucide-react":"^0.468.0","framer-motion":"^12.23.12"},
-  "devDependencies": {"@types/node":"^22.0.0","@types/react":"^19.0.0","@types/react-dom":"^19.0.0","typescript":"^5.7.0","tailwindcss":"^4.1.0","@tailwindcss/postcss":"^4.1.0","postcss":"^8.5.0"}
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @softwareguys/web",
+    "dev:api": "npm run dev -w @softwareguys/api",
+    "build": "npm run build -w @softwareguys/web",
+    "start": "npm run start -w @softwareguys/web",
+    "start:api": "npm run start -w @softwareguys/api",
+    "lint": "eslint .",
+    "test": "npm run test -w @softwareguys/api",
+    "db:migrate": "npm run db:migrate -w @softwareguys/api",
+    "identity:bootstrap-admin": "npm run identity:bootstrap-admin -w @softwareguys/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.10.0",
+    "globals": "17.12.0"
+  }
 }

@@ -1,0 +1,25 @@
+import "../globals.css";
+import { notFound } from "next/navigation";
+import { getDictionary, isLocale } from "../i18n.js";
+
+const legacyMetadata = {
+  title: "The Software Guys — Faster. Smarter. Software.",
+  description: "We turn your idea into real software — faster and smarter.",
+};
+
+export async function generateMetadata({ params }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) return legacyMetadata;
+  const dictionary = getDictionary(locale);
+  return { title: dictionary.metadata.title, description: dictionary.metadata.description };
+}
+
+export function generateStaticParams() {
+  return [{ locale: "ar" }, { locale: "en" }];
+}
+
+export default async function RootLayout({ children, params }) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  return <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}><body>{children}</body></html>;
+}
