@@ -26,9 +26,9 @@ function dateTime(value, locale) {
   }).format(new Date(value));
 }
 
-export default function SalesWorkspace({ locale, text, user }) {
+export default function SalesWorkspace({ locale, text, user, initialTab = "inquiries" }) {
   const manager = ["platform-admin", "sales-manager"].includes(user.role);
-  const [tab, setTab] = useState("inquiries");
+  const [tab, setTab] = useState(initialTab);
   const [inquiries, setInquiries] = useState([]);
   const [followUps, setFollowUps] = useState([]);
   const [deals, setDeals] = useState([]);

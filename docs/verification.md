@@ -72,6 +72,20 @@ Verified on 2026-09-06 with Node 24.15.0:
 - An authenticated administrator CMS request returned all 21 initial managed records and the
   verification session was signed out afterward. Both localized Open Graph image routes returned
   HTTP 200 with `image/png`, and public content returned `max-age=60` with stale revalidation.
+- Phase 6 adds allow-listed, session-scoped visitor measurement without names, contact details,
+  raw IP addresses, full referrer URLs, request bodies, or user agents. The 395-day event retention
+  and every metric definition are recorded in `docs/features/reporting.md`.
+- Reporting APIs enforce platform, aggregate-marketing, sales-department, and own-record scopes;
+  marketing responses omit response activity and deal values, employees receive no visitor data,
+  and CSV exports contain only the same authorized aggregates.
+- Thirty-eight API tests pass, including capture minimization, marketing redaction, employee
+  ownership scope, and denied-role reporting checks.
+- The Phase 6 migration applied, reverted, and reapplied against PostgreSQL 17. A rolled-back
+  50,000-event measurement set confirmed the date-range aggregate uses
+  `analytics_events_occurred_name`; no synthetic measurement rows were retained.
+- A Docker-backed smoke check captured a temporary event, authenticated as the administrator,
+  reconciled the platform report, and returned a UTF-8 CSV. The temporary event was removed and
+  the API, web, and PostgreSQL containers remained healthy.
 - The public web now renders marketing copy from cached public API queries, includes localized
   canonical/language metadata, Organization structured data, sitemap/robots policies, localized
   social previews, and branded recoverable error/not-found states.

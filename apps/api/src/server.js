@@ -23,6 +23,10 @@ import { initializeContentModels } from "./features/content/content.models.js";
 import { createContentRepository } from "./features/content/content.repository.js";
 import { createContentService } from "./features/content/content.service.js";
 import { createContentRouter } from "./features/content/content.routes.js";
+import { initializeReportingModels } from "./features/reporting/reporting.models.js";
+import { createReportingRepository } from "./features/reporting/reporting.repository.js";
+import { createReportingService } from "./features/reporting/reporting.service.js";
+import { createReportingRouter } from "./features/reporting/reporting.routes.js";
 const config = readEnv();
 const database = createDatabase(config);
 try {
@@ -94,6 +98,14 @@ const contentService = createContentService(contentRepository, identityService);
 const contentRouter = createContentRouter(contentService, identityService, {
   cookieName: config.SESSION_COOKIE_NAME,
 });
+const reportingModels = initializeReportingModels(database);
+const reportingRepository = createReportingRepository(database, reportingModels);
+const reportingService = createReportingService(reportingRepository, {
+  secret: config.INQUIRY_HASH_SECRET,
+});
+const reportingRouter = createReportingRouter(reportingService, identityService, {
+  cookieName: config.SESSION_COOKIE_NAME,
+});
 const app = createApp({
   webOrigin: config.WEB_ORIGIN,
   checkDatabase: () => database.authenticate(),
@@ -102,6 +114,7 @@ const app = createApp({
   inquiriesRouter,
   salesRouter,
   contentRouter,
+  reportingRouter,
   uploadsDirectory,
 });
 const server = app.listen(config.PORT, "0.0.0.0", () =>

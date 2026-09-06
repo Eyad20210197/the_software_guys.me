@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BriefcaseBusiness,
+  BarChart3,
   FileText,
   FolderKanban,
   LayoutDashboard,
@@ -19,6 +20,8 @@ import TeamManagement from "./TeamManagement.jsx";
 import ProjectsManagement from "./ProjectsManagement.jsx";
 import SalesWorkspace from "./SalesWorkspace.jsx";
 import ContentManagement from "./ContentManagement.jsx";
+import DashboardOverview from "./DashboardOverview.jsx";
+import ReportingWorkspace from "./ReportingWorkspace.jsx";
 
 const navigation = {
   "platform-admin": [
@@ -28,10 +31,11 @@ const navigation = {
     "sales",
     "content",
     "users",
+    "reports",
   ],
-  "marketing-manager": ["overview", "projects", "content"],
-  "sales-manager": ["overview", "inquiries", "sales"],
-  "sales-employee": ["overview", "inquiries", "sales"],
+  "marketing-manager": ["overview", "projects", "content", "reports"],
+  "sales-manager": ["overview", "inquiries", "sales", "reports"],
+  "sales-employee": ["overview", "inquiries", "sales", "reports"],
 };
 const icons = {
   overview: LayoutDashboard,
@@ -40,6 +44,7 @@ const icons = {
   sales: BriefcaseBusiness,
   content: FileText,
   users: Users,
+  reports: BarChart3,
 };
 
 export default function DashboardShell({ locale, dictionary }) {
@@ -47,6 +52,7 @@ export default function DashboardShell({ locale, dictionary }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [activeSection, setActiveSection] = useState("overview");
 
   useEffect(() => {
     apiRequest("/auth/session")
@@ -66,10 +72,35 @@ export default function DashboardShell({ locale, dictionary }) {
     return () => mobileViewport.removeEventListener("change", syncSidebar);
   }, []);
 
+  useEffect(() => {
+    if (!user) return undefined;
+    const allowed = navigation[user.role] || ["overview"];
+    const syncSection = () => {
+      const requested = window.location.hash.slice(1);
+      setActiveSection(allowed.includes(requested) ? requested : "overview");
+    };
+    syncSection();
+    window.addEventListener("hashchange", syncSection);
+    window.addEventListener("popstate", syncSection);
+    return () => {
+      window.removeEventListener("hashchange", syncSection);
+      window.removeEventListener("popstate", syncSection);
+    };
+  }, [user]);
+
   function closeMobileSidebar() {
     if (window.matchMedia("(max-width: 900px)").matches) {
       setIsSidebarOpen(false);
     }
+  }
+
+  function navigateTo(item) {
+    if (window.location.hash !== `#${item}`) {
+      window.history.pushState(null, "", `#${item}`);
+    }
+    setActiveSection(item);
+    closeMobileSidebar();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   async function signOut() {
@@ -123,33 +154,20 @@ export default function DashboardShell({ locale, dictionary }) {
         <nav>
           {items.map((item) => {
             const Icon = icons[item];
-            const isAvailable =
-              item === "overview" ||
-              (item === "projects" &&
-                ["platform-admin", "marketing-manager"].includes(user.role)) ||
-              (item === "inquiries" &&
-                ["platform-admin", "sales-manager"].includes(user.role)) ||
-              (item === "sales" &&
-                ["platform-admin", "sales-manager", "sales-employee"].includes(
-                  user.role,
-                )) ||
-              (item === "content" &&
-                ["platform-admin", "marketing-manager"].includes(user.role)) ||
-              (user.role === "platform-admin" && item === "users");
-            return isAvailable ? (
+            return (
               <a
                 href={`#${item}`}
+                className={activeSection === item ? "active" : ""}
+                aria-current={activeSection === item ? "page" : undefined}
                 key={item}
-                onClick={closeMobileSidebar}
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigateTo(item);
+                }}
               >
                 <Icon size={18} />
                 {dictionary.dashboard[item]}
               </a>
-            ) : (
-              <span className="nav-disabled" aria-disabled="true" key={item}>
-                <Icon size={18} />
-                {dictionary.dashboard[item]}
-              </span>
             );
           })}
         </nav>
@@ -185,24 +203,35 @@ export default function DashboardShell({ locale, dictionary }) {
             {dictionary.dashboard.signedInAs} {dictionary.roles[user.role]}
           </span>
         </header>
-        <div className="phase-placeholder" id="overview">
-          <LayoutDashboard size={28} />
-          <h2>{dictionary.dashboard.overview}</h2>
-          <p>{dictionary.dashboard.unavailable}</p>
-        </div>
-        {["platform-admin", "marketing-manager"].includes(user.role) && (
+        {activeSection === "overview" && (
+          <DashboardOverview
+            dictionary={dictionary}
+            items={items}
+            locale={locale}
+            onNavigate={navigateTo}
+            user={user}
+          />
+        )}
+        {activeSection === "projects" && (
           <ProjectsManagement locale={locale} dictionary={dictionary} />
         )}
-        {["platform-admin", "sales-manager", "sales-employee"].includes(
-          user.role,
-        ) && (
-          <SalesWorkspace locale={locale} text={dictionary.sales} user={user} />
+        {["inquiries", "sales"].includes(activeSection) && (
+          <SalesWorkspace
+            key={activeSection}
+            locale={locale}
+            text={dictionary.sales}
+            user={user}
+            initialTab={activeSection === "inquiries" ? "inquiries" : "pipeline"}
+          />
         )}
-        {user.role === "platform-admin" && (
+        {activeSection === "users" && (
           <TeamManagement locale={locale} dictionary={dictionary} />
         )}
-        {["platform-admin", "marketing-manager"].includes(user.role) && (
+        {activeSection === "content" && (
           <ContentManagement text={dictionary.content} />
+        )}
+        {activeSection === "reports" && (
+          <ReportingWorkspace text={dictionary.reporting} />
         )}
       </section>
     </main>

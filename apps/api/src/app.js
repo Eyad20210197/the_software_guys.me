@@ -11,6 +11,7 @@ export function createApp({
   inquiriesRouter,
   salesRouter,
   contentRouter,
+  reportingRouter,
   uploadsDirectory,
   logger = console,
 }) {
@@ -60,6 +61,7 @@ export function createApp({
   if (inquiriesRouter) app.use("/api/v1", inquiriesRouter);
   if (salesRouter) app.use("/api/v1", salesRouter);
   if (contentRouter) app.use("/api/v1", contentRouter);
+  if (reportingRouter) app.use("/api/v1", reportingRouter);
   app.use((request, response) =>
     response
       .status(404)

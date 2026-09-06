@@ -1,6 +1,7 @@
 import "../globals.css";
 import { notFound } from "next/navigation";
 import { getDictionary, isLocale } from "../i18n.js";
+import AnalyticsTracker from "../../components/AnalyticsTracker.jsx";
 
 const legacyMetadata = {
   title: "The Software Guys — Faster. Smarter. Software.",
@@ -21,5 +22,5 @@ export function generateStaticParams() {
 export default async function RootLayout({ children, params }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  return <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}><body>{children}</body></html>;
+  return <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}><body><AnalyticsTracker locale={locale} />{children}</body></html>;
 }

@@ -171,6 +171,10 @@ content, keyboard, responsive, metadata, and unpublished-content checks.
 
 ## Phase 6 - Reporting and measurement
 
+Implementation status: application code, PostgreSQL migration/rollback, privacy-limited visitor
+capture, role-scoped reports, bilingual report workspace, CSV export, automated scope checks, and
+Docker-backed reconciliation smoke checks complete; final interactive browser acceptance remains.
+
 Outcome: each role can see trustworthy, appropriately scoped visitor, inquiry, and sales outcomes.
 
 Included:
