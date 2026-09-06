@@ -11,6 +11,7 @@ export default async function ProjectPreviewPage({ params }) {
       endpoint={`/staff/projects/${projectId}`}
       backHref={`/${locale}/staff#projects`}
       backLabel={messages.backToProjects}
+      showInquiryCta={false}
     />
   );
 }

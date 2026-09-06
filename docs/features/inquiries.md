@@ -19,14 +19,14 @@ recover an unfinished draft on the same device, review it, and submit it to the 
 
 ## API contract
 
-| Method and route | Access | Outcome |
-| --- | --- | --- |
-| `GET /inquiry-wizard?locale=ar|en` | Public | Read the active localized wizard definition. |
-| `POST /inquiry-drafts` | Public | Start a recoverable draft and receive its one-time opaque recovery token. |
-| `GET /inquiry-drafts/:id` | Draft token | Recover an unexpired draft. |
-| `PUT /inquiry-drafts/:id` | Draft token | Save partial answers and source attribution. |
-| `POST /inquiry-drafts/:id/submit` | Draft token | Validate and submit the inquiry exactly once. |
-| `GET /staff/inquiries` | Platform admin or sales manager | Read the newest intake records. |
+| Method and route                  | Access                          | Outcome                                                                   |
+| --------------------------------- | ------------------------------- | ------------------------------------------------------------------------- |
+| `GET /inquiry-wizard?locale=ar    | en`                             | Public                                                                    | Read the active localized wizard definition. |
+| `POST /inquiry-drafts`            | Public                          | Start a recoverable draft and receive its one-time opaque recovery token. |
+| `GET /inquiry-drafts/:id`         | Draft token                     | Recover an unexpired draft.                                               |
+| `PUT /inquiry-drafts/:id`         | Draft token                     | Save partial answers and source attribution.                              |
+| `POST /inquiry-drafts/:id/submit` | Draft token                     | Validate and submit the inquiry exactly once.                             |
+| `GET /staff/inquiries`            | Platform admin or sales manager | Read the newest intake records.                                           |
 
 The draft token is sent in `X-Inquiry-Draft-Token` and stored only in the visitor browser. Public
 responses never expose token hashes, IP hashes, internal duplicate links, or raw spam evidence.

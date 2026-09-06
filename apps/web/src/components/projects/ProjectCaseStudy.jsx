@@ -13,6 +13,7 @@ export default function ProjectCaseStudy({
   initialProject = null,
   backHref,
   backLabel,
+  showInquiryCta = true,
 }) {
   const [project, setProject] = useState(initialProject);
   const [error, setError] = useState("");
@@ -90,6 +91,17 @@ export default function ProjectCaseStudy({
           </article>
         ))}
       </section>
+      {showInquiryCta && (
+        <section className="case-cta">
+          <h2>{messages.startProject}</h2>
+          <Link
+            className="button primary"
+            href={`/${locale}/start-project?project=${encodeURIComponent(project.slug)}`}
+          >
+            {messages.startProject}
+          </Link>
+        </section>
+      )}
       <section className="case-gallery">
         {project.media?.slice(1).map((media) => (
           <figure key={media.id}>

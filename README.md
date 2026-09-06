@@ -1,8 +1,10 @@
 # The Software Guys
-Bilingual portfolio and sales platform with the foundation, staff identity, and project publishing
-phases implemented. Inquiry and sales workflows remain in later phases.
+
+Bilingual portfolio and sales platform with the foundation, staff identity, project publishing, and
+project inquiry phases implemented. The full sales workspace remains in a later phase.
 
 ## Run locally
+
 Node 24.15+ within Node 24 LTS; npm 11.
 Run npm ci, then npm run dev for the frontend at http://localhost:3000.
 Copy apps/api/.env.example to apps/api/.env and provide a real PostgreSQL connection.
@@ -11,6 +13,7 @@ Run npm run dev:api in a second terminal. API: http://localhost:4000/api/v1/heal
 Readiness endpoint: /api/v1/ready. No demo credentials or records are created.
 
 ## Checks
+
 - npm run lint
 - npm test (injected database check; not live PostgreSQL)
 - npm run build
@@ -18,6 +21,7 @@ Readiness endpoint: /api/v1/ready. No demo credentials or records are created.
 - npm run db:migrate:down (reverts the latest migration; use deliberately)
 
 ## Team documentation
+
 - [Local development and Docker testing](docs/development.md)
 - [Architecture](docs/architecture.md)
 - [Naming](docs/naming.md)
@@ -25,6 +29,7 @@ Readiness endpoint: /api/v1/ready. No demo credentials or records are created.
 - [Feature roadmap/task template](docs/features/roadmap.md)
 - [Identity feature contract](docs/features/identity.md)
 - [Projects feature contract](docs/features/projects.md)
+- [Inquiries feature contract](docs/features/inquiries.md)
 - [Full implementation plan](docs/implementation-plan.md)
 - [Deployment preparation](docs/deployment.md)
 

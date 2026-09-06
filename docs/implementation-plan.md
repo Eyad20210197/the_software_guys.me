@@ -93,6 +93,10 @@ view both locales, while drafts and incomplete translations remain private.
 
 ## Phase 3 - Project inquiry wizard
 
+Implementation status: application code, PostgreSQL migration/rollback, public wizard, staff inbox,
+automated checks, and Docker-backed English/Arabic submission paths complete; interactive visual
+browser acceptance remains.
+
 Outcome: a visitor can submit a useful project request without creating an account, and sales can
 receive it without losing attribution or draft context.
 
