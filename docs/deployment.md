@@ -20,6 +20,11 @@ existing database, re-upload those project images through the dashboard and arch
 entries, or run a reviewed one-time migration. Keep the local uploads volume until every published
 project has been visually verified on its Cloudinary URL.
 
+The production Compose file mounts this volume at `/app/apps/api/uploads` and initializes its
+ownership before the API starts. This protects local uploads during the migration window, but it
+does not make old local records appear on Cloudinary automatically: each old image still needs to
+be re-uploaded and its old media record archived.
+
 ## 2. Coolify API and database
 
 Use a Docker Compose resource from this repository with `compose.production.yaml`. The stack makes

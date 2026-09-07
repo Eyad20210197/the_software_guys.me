@@ -50,9 +50,14 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
     environment: *api-environment
+    volumes:
+      # Keep legacy local uploads available while migrating them to Cloudinary.
+      - project-media:/app/apps/api/uploads
     expose: ["4000"]
     depends_on:
       migrate:
+        condition: service_completed_successfully
+      media-init:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
@@ -63,6 +68,16 @@ services:
     stop_grace_period: 15s
     restart: unless-stopped
 
+  media-init:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    user: "0:0"
+    command: ["chown", "-R", "node:node", "/app/apps/api/uploads"]
+    volumes:
+      - project-media:/app/apps/api/uploads
+    restart: "no"
+
 volumes:
   postgres-data:
-
+  project-media:
