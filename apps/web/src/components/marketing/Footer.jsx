@@ -117,7 +117,7 @@ export default function Footer({
             <div className="footer-contacts">
               <a
                 className="footer-contact-item"
-                href="tel:0201070465452"
+                href="tel:01070465452"
                 aria-label={`Phone: 0201070465452`}
               >
                 <span className="footer-contact-icon">
