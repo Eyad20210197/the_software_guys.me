@@ -33,7 +33,41 @@ const schema = z.object({
   }
 });
 export function readEnv(source = process.env) {
-  const result = schema.safeParse(source);
-  if (!result.success) throw new Error('Invalid environment fields: ' + result.error.issues.map(issue => issue.path.join('.')).join(', '));
+  const sanitized = {};
+  for (const [rawKey, rawValue] of Object.entries(source)) {
+    const key = rawKey.trim();
+    let val = rawValue;
+    if (typeof val === 'string') {
+      val = val.trim();
+      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+        val = val.slice(1, -1).trim();
+      }
+    }
+    sanitized[key] = val;
+
+    // Fuzzy match ImageKit keys regardless of casing, spaces, or underscores
+    const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (normalized === 'imagekitprivatekey' || normalized === 'imagekitsecretkey') {
+      sanitized.IMAGEKIT_PRIVATE_KEY = val;
+    }
+    if (normalized === 'imagekitpublickey') {
+      sanitized.IMAGEKIT_PUBLIC_KEY = val;
+    }
+    if (normalized === 'imagekiturlendpoint' || normalized === 'imagekitendpointurl' || normalized === 'imagekitendpoint') {
+      sanitized.IMAGEKIT_URL_ENDPOINT = val;
+    }
+  }
+
+  const result = schema.safeParse(sanitized);
+  if (!result.success) {
+    const errorDetails = result.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`).join('; ');
+    const detectedEnvKeys = Object.keys(source).filter(k => {
+      const lower = k.toLowerCase();
+      return lower.includes('image') || lower.includes('kit') || lower.includes('storage') || lower.includes('key');
+    });
+    console.error(`[Env Error] ${errorDetails}`);
+    console.error(`[Env Debug] Related keys found in process.env:`, detectedEnvKeys);
+    throw new Error('Invalid environment fields: ' + result.error.issues.map(issue => issue.path.join('.')).join(', '));
+  }
   return result.data;
 }
