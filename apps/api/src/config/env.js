@@ -13,6 +13,7 @@ const schema = z.object({
   STORAGE_PROVIDER: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.enum(['local', 'imagekit', 'cloudinary'])).default('local'),
   IMAGEKIT_PUBLIC_KEY: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.string().optional()),
   IMAGEKIT_PRIVATE_KEY: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.string().optional()),
+  IMAGEKIT_SECRET_KEY: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.string().optional()),
   IMAGEKIT_URL_ENDPOINT: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.string().optional()),
   IMAGEKIT_FOLDER: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.string().min(1).max(200).default('softwareguys/projects')),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
@@ -23,7 +24,7 @@ const schema = z.object({
     if (!value.IMAGEKIT_PUBLIC_KEY) {
       context.addIssue({ code: 'custom', path: ['IMAGEKIT_PUBLIC_KEY'], message: 'Required for ImageKit storage.' });
     }
-    if (!value.IMAGEKIT_PRIVATE_KEY) {
+    if (!value.IMAGEKIT_PRIVATE_KEY && !value.IMAGEKIT_SECRET_KEY) {
       context.addIssue({ code: 'custom', path: ['IMAGEKIT_PRIVATE_KEY'], message: 'Required for ImageKit storage.' });
     }
     if (!value.IMAGEKIT_URL_ENDPOINT) {
