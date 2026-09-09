@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createProjectsService } from './projects.service.js';
 
 function record(values) {
@@ -76,3 +77,41 @@ test('public project responses contain only the requested locale', async () => {
   assert.equal(response.translations, undefined);
   assert.equal(response.media[0].altEn, undefined);
 });
+
+test('addMedia deduplicates identical image files by SHA-256 and skips cloud storage upload', async () => {
+  let saveCalls = 0;
+  const mockStorage = {
+    accepts(mime) { return mime === 'image/webp'; },
+    async save(buffer) {
+      saveCalls++;
+      return { storageKey: '654321::/softwareguys/projects/hash123.webp', url: 'https://ik.imagekit.io/test/hash123.webp' };
+    },
+    url(key) { return `https://ik.imagekit.io/test/${key}`; },
+  };
+  const buffer = Buffer.from('identical-image-bytes');
+  const hash = createHash('sha256').update(buffer).digest('hex').slice(0, 32);
+  const existingMedia = record({
+    id: 'media-existing',
+    storageKey: `654321::/softwareguys/projects/${hash}.webp`,
+    mimeType: 'image/webp',
+    byteSize: buffer.length,
+    altAr: 'وصف',
+    altEn: 'Description',
+    captionAr: '',
+    captionEn: '',
+    attribution: '',
+    position: 0,
+    isArchived: false,
+  });
+  const item = project({ media: [existingMedia] });
+  const repo = repositoryFor(item);
+  const service = createProjectsService(repo, identity, mockStorage);
+
+  const file = { buffer, mimetype: 'image/webp', size: buffer.length };
+  const input = { altAr: 'جديد', altEn: 'New', captionAr: '', captionEn: '', attribution: '' };
+  const res = await service.addMedia(admin, item.id, input, file);
+
+  assert.equal(res.id, 'media-existing');
+  assert.equal(saveCalls, 0); // Verified: storage.save was never called!
+});
+

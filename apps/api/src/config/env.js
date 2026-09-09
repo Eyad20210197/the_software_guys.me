@@ -10,15 +10,25 @@ const schema = z.object({
   INVITATION_TTL_HOURS: z.coerce.number().int().min(1).max(24 * 14).default(48),
   PUBLIC_API_URL: z.url().default('http://localhost:4000'),
   UPLOADS_DIRECTORY: z.string().min(1).default('apps/api/uploads'),
-  STORAGE_PROVIDER: z.enum(['local', 'cloudinary']).default('local'),
-  CLOUDINARY_URL: z.string().optional(),
-  CLOUDINARY_FOLDER: z.string().min(1).max(200).default('softwareguys/projects'),
+  STORAGE_PROVIDER: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.enum(['local', 'imagekit', 'cloudinary'])).default('local'),
+  IMAGEKIT_PUBLIC_KEY: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.string().optional()),
+  IMAGEKIT_PRIVATE_KEY: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.string().optional()),
+  IMAGEKIT_URL_ENDPOINT: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.string().optional()),
+  IMAGEKIT_FOLDER: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.string().min(1).max(200).default('softwareguys/projects')),
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   INQUIRY_HASH_SECRET: z.string().min(32),
   INQUIRY_DRAFT_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(14),
 }).superRefine((value, context) => {
-  if (value.STORAGE_PROVIDER === 'cloudinary' && !value.CLOUDINARY_URL) {
-    context.addIssue({ code: 'custom', path: ['CLOUDINARY_URL'], message: 'Required for Cloudinary storage.' });
+  if (value.STORAGE_PROVIDER === 'imagekit') {
+    if (!value.IMAGEKIT_PUBLIC_KEY) {
+      context.addIssue({ code: 'custom', path: ['IMAGEKIT_PUBLIC_KEY'], message: 'Required for ImageKit storage.' });
+    }
+    if (!value.IMAGEKIT_PRIVATE_KEY) {
+      context.addIssue({ code: 'custom', path: ['IMAGEKIT_PRIVATE_KEY'], message: 'Required for ImageKit storage.' });
+    }
+    if (!value.IMAGEKIT_URL_ENDPOINT) {
+      context.addIssue({ code: 'custom', path: ['IMAGEKIT_URL_ENDPOINT'], message: 'Required for ImageKit storage.' });
+    }
   }
 });
 export function readEnv(source = process.env) {

@@ -11,9 +11,11 @@ x-api-environment: &api-environment
   INVITATION_TTL_HOURS: ${INVITATION_TTL_HOURS:-48}
   PUBLIC_API_URL: ${PUBLIC_API_URL:?Set the public HTTPS API URL}
   UPLOADS_DIRECTORY: apps/api/uploads
-  STORAGE_PROVIDER: cloudinary
-  CLOUDINARY_URL: ${CLOUDINARY_URL:?Set the secret Cloudinary URL}
-  CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-softwareguys/projects}
+  STORAGE_PROVIDER: imagekit
+  IMAGEKIT_PUBLIC_KEY: ${IMAGEKIT_PUBLIC_KEY:?Set the secret ImageKit public key}
+  IMAGEKIT_PRIVATE_KEY: ${IMAGEKIT_PRIVATE_KEY:?Set the secret ImageKit private key}
+  IMAGEKIT_URL_ENDPOINT: ${IMAGEKIT_URL_ENDPOINT:?Set the secret ImageKit URL endpoint}
+  IMAGEKIT_FOLDER: ${IMAGEKIT_FOLDER:-softwareguys/projects}
   TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
   INQUIRY_HASH_SECRET: ${INQUIRY_HASH_SECRET:?Set a random value of at least 32 characters}
   INQUIRY_DRAFT_TTL_DAYS: ${INQUIRY_DRAFT_TTL_DAYS:-14}

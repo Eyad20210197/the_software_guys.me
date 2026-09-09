@@ -220,21 +220,71 @@ export default function ProjectsManagement({ locale, dictionary }) {
   async function upload(event) {
     event.preventDefault();
     const formElement = event.currentTarget;
-    const data = new FormData(formElement);
-    const file = data.get("file");
-    if (file?.size > maxMediaBytes) {
-      setError(t.mediaTooLarge);
-      return;
+    const fileInput = formElement.querySelector('input[type="file"]');
+    const rawFiles = Array.from(fileInput?.files || []);
+    if (!rawFiles.length) return;
+
+    // Filter duplicate files within the selection
+    const files = [];
+    const seenFiles = new Set();
+    for (const file of rawFiles) {
+      const key = `${file.name}-${file.size}`;
+      if (!seenFiles.has(key)) {
+        seenFiles.add(key);
+        files.push(file);
+      }
+    }
+
+    for (const file of files) {
+      if (file.size > maxMediaBytes) {
+        setError(t.mediaTooLarge);
+        return;
+      }
     }
     setBusy(true);
     setError("");
     setMessage("");
     setMediaMessage("");
+
+    const baseData = new FormData(formElement);
+    const userAltAr = baseData.get("altAr")?.trim();
+    const userAltEn = baseData.get("altEn")?.trim();
+    const captionAr = baseData.get("captionAr") || "";
+    const captionEn = baseData.get("captionEn") || "";
+    const attribution = baseData.get("attribution") || "";
+    const projTitleAr = selected?.translations?.ar?.title || selected.slug;
+    const projTitleEn = selected?.translations?.en?.title || selected.slug;
+
     try {
-      await apiRequest(`/staff/projects/${selected.id}/media`, {
-        method: "POST",
-        body: data,
-      });
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (files.length > 1) {
+          setMediaMessage(`${t.uploadingProgress} (${i + 1}/${files.length})`);
+        }
+        const fileData = new FormData();
+        fileData.append("file", file);
+        const altSuffix = files.length > 1 ? ` ${i + 1}` : "";
+        fileData.append(
+          "altAr",
+          userAltAr
+            ? `${userAltAr}${altSuffix}`
+            : `${projTitleAr} - صورة ${selected.media.length + i + 1}`,
+        );
+        fileData.append(
+          "altEn",
+          userAltEn
+            ? `${userAltEn}${altSuffix}`
+            : `${projTitleEn} - Screen ${selected.media.length + i + 1}`,
+        );
+        if (captionAr) fileData.append("captionAr", captionAr);
+        if (captionEn) fileData.append("captionEn", captionEn);
+        if (attribution) fileData.append("attribution", attribution);
+
+        await apiRequest(`/staff/projects/${selected.id}/media`, {
+          method: "POST",
+          body: fileData,
+        });
+      }
       formElement.reset();
       await load(selected.id);
       setMediaMessage(t.uploaded);
@@ -527,18 +577,21 @@ export default function ProjectsManagement({ locale, dictionary }) {
                     <input
                       name="file"
                       type="file"
+                      multiple
                       accept="image/jpeg,image/png,image/webp"
                       required
                     />
-                    <small className="upload-hint">{t.mediaHint}</small>
+                    <small className="upload-hint">
+                      {t.mediaHint} · {t.multipleUploadHint}
+                    </small>
                   </label>
                   <label>
                     {t.altAr}
-                    <LimitedField name="altAr" required maxLength={240} />
+                    <LimitedField name="altAr" maxLength={240} />
                   </label>
                   <label>
                     {t.altEn}
-                    <LimitedField name="altEn" required maxLength={240} />
+                    <LimitedField name="altEn" maxLength={240} />
                   </label>
                   <label>
                     {t.captionAr}

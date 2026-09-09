@@ -1,28 +1,27 @@
 # Production deployment runbook
 
-Target: Next.js on Vercel, Express API and PostgreSQL on a VPS through Coolify, and Cloudinary for
+Target: Next.js on Vercel, Express API and PostgreSQL on a VPS through Coolify, and ImageKit for
 project media. Production domains are `https://thesoftwareguys.tech` and
 `https://api.thesoftwareguys.tech`.
 
-## 1. Cloudinary
+## 1. ImageKit
 
-1. Create a Cloudinary product environment and open **Settings > API Keys**.
-2. Copy the `CLOUDINARY_URL`; never expose it to Vercel or any `NEXT_PUBLIC_*` variable.
-3. In Coolify set `STORAGE_PROVIDER=cloudinary`, the secret `CLOUDINARY_URL`, and optionally
-   `CLOUDINARY_FOLDER=softwareguys/projects`.
-4. Staff upload from **Dashboard > Projects > Edit project > Media**. Choose a JPEG, PNG, or WebP
+1. Create an ImageKit account / project and open **Developer options > API keys**.
+2. Copy the `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, and `IMAGEKIT_URL_ENDPOINT`; never expose the private key to Vercel or any `NEXT_PUBLIC_*` variable.
+3. In Coolify set `STORAGE_PROVIDER=imagekit`, the secrets `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, and optionally
+   `IMAGEKIT_FOLDER=softwareguys/projects`.
+4. Staff upload from **Dashboard > Projects > Edit project > Media**. Choose JPEG, PNG, or WebP
    up to 3 MiB and provide Arabic/English alternative text. The browser sends the file to the API;
-   the API signs and streams it to Cloudinary. Public pages use Cloudinary `f_auto` and `q_auto`
-   CDN delivery URLs.
+   the API uploads it securely to ImageKit. Public pages use ImageKit CDN delivery with automatic format and quality optimization.
 
-Existing local-storage keys are not Cloudinary asset IDs. Before enabling Cloudinary against an
+Existing local-storage keys are not ImageKit asset IDs. Before enabling ImageKit against an
 existing database, re-upload those project images through the dashboard and archive the old media
 entries, or run a reviewed one-time migration. Keep the local uploads volume until every published
-project has been visually verified on its Cloudinary URL.
+project has been visually verified on its ImageKit URL.
 
 The production Compose file mounts this volume at `/app/apps/api/uploads` and initializes its
 ownership before the API starts. This protects local uploads during the migration window, but it
-does not make old local records appear on Cloudinary automatically: each old image still needs to
+does not make old local records appear on ImageKit automatically: each old image still needs to
 be re-uploaded and its old media record archived.
 
 ## 2. Coolify API and database

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { ApiError } from '../identity/identity.errors.js';
 
 const CONTENT_ROLES = new Set(['platform-admin', 'marketing-manager']);
@@ -183,6 +183,15 @@ export function createProjectsService(repository, identityService, storage) {
       const project = await loadManaged(actor, projectId);
       if (project.publicationStatus === 'archived') throw new ApiError(409, 'PROJECT_ARCHIVED', 'Restore the project before editing it.');
       if (!file || !storage.accepts(file.mimetype)) throw new ApiError(422, 'INVALID_MEDIA', 'Upload a JPEG, PNG, or WebP image.');
+
+      const contentHash = createHash('sha256').update(file.buffer).digest('hex').slice(0, 32);
+      const duplicate = project.media.find(
+        item => !item.isArchived && item.byteSize === file.size && item.storageKey.includes(contentHash),
+      );
+      if (duplicate) {
+        return mediaResponse(duplicate, storage);
+      }
+
       const stored = await storage.save(file.buffer, file.mimetype);
       try {
         const media = await repository.transaction(async transaction => {
