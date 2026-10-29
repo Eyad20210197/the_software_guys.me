@@ -7,7 +7,16 @@ import { useState } from "react";
 import PublicProjects from "../projects/PublicProjects.jsx";
 import Footer from "./Footer.jsx";
 
-const serviceIcons = { code: Code2, mobile: Smartphone, database: Database, layers: Layers3 };
+const serviceIcons = {
+  "web-applications": Code2,
+  "mobile-applications": Smartphone,
+  "business-systems": Database,
+  "custom-software": Layers3,
+  code: Code2,
+  mobile: Smartphone,
+  database: Database,
+  layers: Layers3,
+};
 function localHref(href, locale) {
   if (!href) return `/${locale}`;
   if (href.startsWith("/#")) return `/${locale}${href.slice(1)}`;
@@ -16,7 +25,8 @@ function localHref(href, locale) {
 
 export default function MarketingHome({
   locale,
-  content,
+  content = {},
+  staticSite = {},
   messages,
   projectMessages,
   faqMessages,
@@ -25,16 +35,97 @@ export default function MarketingHome({
   const [open, setOpen] = useState(false);
   const otherLocale = locale === "ar" ? "en" : "ar";
   const inquiryHref = `/${locale}/start-project`;
-  const { sections = {}, services = [], products = [], navigation = [] } = content;
-  const hero = sections.hero;
-  const statement = sections.statement;
-  const servicesIntro = sections["services-intro"];
-  const why = sections.why;
-  const process = sections.process;
-  const productsIntro = sections["products-intro"];
-  const contact = sections.contact;
-  const footer = sections.footer;
-  const faq = faqMessages;
+  const { sections = {}, services = [], products = [], navigation: dynamicNavigation = [] } = content;
+  const isAr = locale === "ar";
+
+  // 1. Static navigation fallback ensuring the navbar always renders
+  const defaultNav = [
+    { id: "about", title: staticSite?.nav?.about || (isAr ? "من نحن" : "About"), href: "/#about" },
+    { id: "services", title: staticSite?.nav?.services || (isAr ? "خدماتنا" : "Services"), href: "/#services" },
+    { id: "work", title: isAr ? "أعمالنا" : "Work", href: "/#work" },
+    { id: "products", title: staticSite?.nav?.products || (isAr ? "منتجاتنا" : "Products"), href: "/#products" },
+    { id: "faq", title: isAr ? "الأسئلة الشائعة" : "FAQ", href: "/#faq" },
+    { id: "contact", title: staticSite?.nav?.contact || (isAr ? "تواصل معنا" : "Contact"), href: "/#contact" },
+  ];
+  const navigation = dynamicNavigation.length ? dynamicNavigation : defaultNav;
+
+  // 2. Static section fallbacks ensuring the page is never blank
+  const hero = sections.hero || {
+    label: staticSite?.hero?.eyebrow || (isAr ? "حلول برمجية بلا تعقيد" : "Software solutions, without the complexity"),
+    title: staticSite?.hero?.title || (isAr ? "فكرتك." : "Your idea."),
+    accent: staticSite?.hero?.accent || (isAr ? "برمجياتنا." : "Our software."),
+    summary: staticSite?.hero?.lead || (isAr ? "نحوّل الأفكار إلى أنظمة رقمية قوية تساعد الشركات على توفير الوقت والنمو والعمل بذكاء." : "We turn ideas into powerful digital systems that help businesses save time, grow faster, and work smarter."),
+    ctaLabel: staticSite?.hero?.primary || messages.startProject,
+    items: staticSite?.hero?.proof?.map(([k, v]) => `${k}|${v}`) || [],
+  };
+
+  const statement = sections.statement || {
+    label: staticSite?.statement?.label || "THE SOFTWARE GUYS",
+    title: staticSite?.statement?.title || (isAr ? "لا تحتاج أن تتحدث بلغة التقنية." : "You don't need to speak tech."),
+    accent: staticSite?.statement?.accent || (isAr ? "فقط احكِ لنا فكرتك." : "Just tell us the idea."),
+    summary: staticSite?.statement?.text || (isAr ? "نستمع إلى العمل وراء الفكرة، ونطوّرها عند الحاجة، ونبسّط التقنية، ثم نبني حلاً يحقق قيمة حقيقية." : "We listen to the business behind the idea, challenge it when needed, simplify the technology, and build a solution that creates real value."),
+  };
+
+  const servicesIntro = sections["services-intro"] || {
+    label: staticSite?.services?.label || (isAr ? "ماذا نبني" : "What we build"),
+    title: staticSite?.services?.title || (isAr ? "مهما كان ما يحتاجه عملك،" : "Whatever your business needs,"),
+    accent: staticSite?.services?.accent || (isAr ? "نحن نبنيه." : "we build it."),
+    summary: staticSite?.services?.intro || (isAr ? "من منتج رقمي متخصص إلى منظومة أعمال متكاملة، مهمتنا أن نحوّل رؤيتك إلى واقع." : "From a focused digital product to a complete business ecosystem, our job is to turn your vision into something real."),
+  };
+
+  const servicesList = services.length
+    ? services
+    : (staticSite?.services?.cards?.map((card, i) => ({
+        id: card.slug || String(i),
+        iconKey: card.slug,
+        title: card.title,
+        summary: card.text,
+        ctaLabel: staticSite?.services?.explore || messages.explore,
+      })) || []);
+
+  const why = sections.why || {
+    label: staticSite?.why?.label || (isAr ? "لماذا The Software Guys؟" : "Why The Software Guys?"),
+    title: staticSite?.why?.title || (isAr ? "نحن لا ننفذ الأفكار فقط." : "We don't just"),
+    accent: staticSite?.why?.accent
+      ? `${staticSite.why.accent} ${staticSite.why.ending || ""}`.trim()
+      : (isAr ? "بل نطوّرها." : "execute ideas. We enhance them."),
+    summary: staticSite?.why?.text || (isAr ? "علامتنا مبنية على الفهم العميق للفكرة، والسرعة، والسعر العادل، والتصميم الحديث، والوعي الحقيقي بالأعمال." : "Our brand is built around deep idea understanding, speed, fair pricing, modern design and real business awareness."),
+    ctaLabel: staticSite?.why?.cta || (isAr ? "ابدأ محادثة" : "Start a conversation"),
+    items: staticSite?.why?.reasons || [],
+  };
+
+  const process = sections.process || {
+    label: staticSite?.process?.label || (isAr ? "كيف نعمل" : "How we work"),
+    title: staticSite?.process?.title
+      ? `${staticSite.process.title} ${staticSite.process.accent || ""}`.trim()
+      : (isAr ? "من الفكرة" : "From idea"),
+    accent: staticSite?.process?.accent || staticSite?.process?.ending || (isAr ? "إلى الواقع." : "to reality."),
+    summary: staticSite?.process?.text || (isAr ? "بلا مصطلحات تقنية معقدة، وبلا اختفاء بعد التسليم؛ فقط طريق واضح من أول محادثة إلى منتج يعمل." : "No technical jargon. No disappearing after delivery. Just a clear path from the first conversation to a working product."),
+    items: staticSite?.process?.steps || [],
+  };
+
+  const productsIntro = sections["products-intro"] || {
+    label: staticSite?.products?.label || (isAr ? "ابتكار المنتجات" : "Product innovation"),
+    title: staticSite?.products?.title || (isAr ? "نحن لا نبني" : "We don't only build"),
+    accent: staticSite?.products?.accent || (isAr ? "للعملاء فقط." : "for clients."),
+    summary: staticSite?.products?.text || (isAr ? "نبتكر أيضاً أفكارنا البرمجية ومنتجاتنا الرقمية المبنية حول مشكلات وفرص حقيقية في السوق." : "We create our own software ideas and digital products too — built around real market problems and opportunities."),
+    ctaLabel: staticSite?.products?.cta || (isAr ? "اكتشف منتجاتنا" : "Explore our products"),
+  };
+
+  const contact = sections.contact || {
+    label: staticSite?.contact?.label || (isAr ? "لديك فكرة؟" : "Have an idea?"),
+    title: staticSite?.contact?.title || (isAr ? "دعنا نبني" : "Let's build"),
+    accent: staticSite?.contact?.accent || (isAr ? "شيئاً حقيقياً." : "something real."),
+    summary: staticSite?.contact?.text || (isAr ? "أخبرنا بما تريد بناءه، وسنساعدك على تحويل الفكرة إلى حل برمجي واضح وعملي." : "Tell us what you're trying to build. We'll help turn the idea into a clear, practical software solution."),
+    ctaLabel: staticSite?.contact?.cta || (isAr ? "تحدث مع The Software Guys" : "Talk to The Software Guys"),
+  };
+
+  const footer = sections.footer || {
+    title: staticSite?.footer?.text,
+    summary: staticSite?.footer?.copyright,
+  };
+
+  const faq = faqMessages || staticSite?.faq;
 
   return (
     <main>
@@ -143,7 +234,7 @@ export default function MarketingHome({
       )}
 
       {/* 4. Services and Capabilities */}
-      {!!services.length && (
+      {!!servicesList.length && (
         <section className="services scroll-reveal" id="services">
           <div className="section-inner">
             {servicesIntro && (
@@ -160,10 +251,10 @@ export default function MarketingHome({
               </div>
             )}
             <div className="service-grid">
-              {services.map((service, index) => {
+              {servicesList.map((service, index) => {
                 const Icon = serviceIcons[service.iconKey] || Layers3;
                 return (
-                  <article className="service-card" key={service.id}>
+                  <article className="service-card" key={service.id || index}>
                     <div className="service-number">{String(index + 1).padStart(2, "0")}</div>
                     <div className="icon">
                       <Icon size={23} />

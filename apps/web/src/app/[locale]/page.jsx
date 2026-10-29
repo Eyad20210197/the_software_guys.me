@@ -68,6 +68,7 @@ export default async function Home({ params }) {
     <MarketingHome
       locale={locale}
       content={content}
+      staticSite={dictionary.publicSite}
       messages={messages}
       projectMessages={dictionary.projects}
       faqMessages={dictionary.publicSite?.faq}
