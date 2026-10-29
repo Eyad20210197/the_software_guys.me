@@ -1,8 +1,8 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import MarketingPage from "../../../components/marketing/MarketingPage.jsx";
 import { getHomeContent, getPublicContentPage } from "../../../lib/public-content.js";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 async function loadPage(contentKey, locale) {
   try {
@@ -15,6 +15,13 @@ async function loadPage(contentKey, locale) {
 
 export async function generateMetadata({ params }) {
   const { locale, contentKey } = await params;
+  if (contentKey === "services" || contentKey === "products") {
+    return {
+      alternates: {
+        canonical: `/${locale}#${contentKey}`,
+      },
+    };
+  }
   const page = await loadPage(contentKey, locale);
   return {
     title: page.seoTitle || page.title,
@@ -29,6 +36,8 @@ export async function generateMetadata({ params }) {
 
 export default async function ContentPage({ params }) {
   const { locale, contentKey } = await params;
+  if (contentKey === "services") permanentRedirect(`/${locale}#services`);
+  if (contentKey === "products") permanentRedirect(`/${locale}#products`);
   const [page, home] = await Promise.all([loadPage(contentKey, locale), getHomeContent(locale)]);
   const related = contentKey === "services" ? home.services : contentKey === "products" ? home.products : [];
   return <MarketingPage locale={locale} page={page} related={related} />;

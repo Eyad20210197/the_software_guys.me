@@ -107,6 +107,7 @@ export function createProjectsRouter(
 
   router.get("/projects", async (request, response) => {
     const { locale } = parse(localeSchema, request.query);
+    response.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
     response.json({
       data: { projects: await projectsService.listPublic(locale) },
     });
@@ -114,6 +115,7 @@ export function createProjectsRouter(
   router.get("/projects/:slug", async (request, response) => {
     const { slug } = parse(slugSchema, request.params);
     const { locale } = parse(localeSchema, request.query);
+    response.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
     response.json({
       data: { project: await projectsService.getPublic(slug, locale) },
     });

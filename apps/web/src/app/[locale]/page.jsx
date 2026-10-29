@@ -2,7 +2,7 @@ import MarketingHome from "../../components/marketing/MarketingHome.jsx";
 import { getHomeContent } from "../../lib/public-content.js";
 import { getDictionary } from "../i18n.js";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
@@ -26,7 +26,14 @@ export async function generateMetadata({ params }) {
 export default async function Home({ params }) {
   const { locale } = await params;
   const dictionary = getDictionary(locale);
-  const content = await getHomeContent(locale);
+  const internalApiUrl = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+  const [content, projects] = await Promise.all([
+    getHomeContent(locale).catch(() => ({})),
+    fetch(`${internalApiUrl}/api/v1/projects?locale=${locale}`, { next: { revalidate: 300 } })
+      .then((res) => (res.ok ? res.json() : { data: { projects: [] } }))
+      .then((json) => json.data?.projects || [])
+      .catch(() => []),
+  ]);
   const messages = locale === "ar"
     ? {
         primaryNavigation: "التنقل الرئيسي",
@@ -56,9 +63,16 @@ export default async function Home({ params }) {
         emailUs: dictionary.publicSite?.footer?.emailUs || "Email Us",
         notAvailable: dictionary.publicSite?.footer?.notAvailable || "N/A",
       };
-  const organization = { "@context": "https://schema.org", "@type": "Organization", name: "The Software Guys", url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001" };
+  const organization = { "@context": "https://schema.org", "@type": "Organization", name: "The Software Guys", url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000" };
   return <>
-    <MarketingHome locale={locale} content={content} messages={messages} projectMessages={dictionary.projects} />
+    <MarketingHome
+      locale={locale}
+      content={content}
+      messages={messages}
+      projectMessages={dictionary.projects}
+      faqMessages={dictionary.publicSite?.faq}
+      initialProjects={projects}
+    />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organization).replaceAll("<", "\\u003c") }} />
   </>;
 }

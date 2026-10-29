@@ -82,7 +82,7 @@ test('addMedia deduplicates identical image files by SHA-256 and skips cloud sto
   let saveCalls = 0;
   const mockStorage = {
     accepts(mime) { return mime === 'image/webp'; },
-    async save(buffer) {
+    async save() {
       saveCalls++;
       return { storageKey: '654321::/softwareguys/projects/hash123.webp', url: 'https://ik.imagekit.io/test/hash123.webp' };
     },

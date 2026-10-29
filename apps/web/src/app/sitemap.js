@@ -1,13 +1,18 @@
 import { getPublicContentIndex } from "../lib/public-content.js";
 
-const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001";
+const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 const apiUrl = process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 export default async function sitemap() {
   const entries = [];
   for (const locale of ["ar", "en"]) {
     entries.push({ url: `${baseUrl}/${locale}`, changeFrequency: "weekly", priority: 1, alternates: { languages: { ar: `${baseUrl}/ar`, en: `${baseUrl}/en` } } });
-    entries.push({ url: `${baseUrl}/${locale}/start-project`, changeFrequency: "monthly", priority: 0.8 });
+    entries.push({
+      url: `${baseUrl}/${locale}/start-project`,
+      changeFrequency: "monthly",
+      priority: 0.8,
+      alternates: { languages: { ar: `${baseUrl}/ar/start-project`, en: `${baseUrl}/en/start-project` } },
+    });
     try {
       const [pages, projectResponse] = await Promise.all([
         getPublicContentIndex(locale),

@@ -1,5 +1,5 @@
 import ImageKit from "imagekit";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 
 const mimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const extensions = {

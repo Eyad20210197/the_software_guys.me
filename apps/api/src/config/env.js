@@ -10,7 +10,7 @@ const schema = z.object({
   INVITATION_TTL_HOURS: z.coerce.number().int().min(1).max(24 * 14).default(48),
   PUBLIC_API_URL: z.url().default('http://localhost:4000'),
   UPLOADS_DIRECTORY: z.string().min(1).default('apps/api/uploads'),
-  STORAGE_PROVIDER: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.enum(['local', 'imagekit', 'cloudinary'])).default('local'),
+  STORAGE_PROVIDER: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.enum(['local', 'imagekit'])).default('local'),
   IMAGEKIT_PUBLIC_KEY: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.string().optional()),
   IMAGEKIT_PRIVATE_KEY: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.string().optional()),
   IMAGEKIT_SECRET_KEY: z.preprocess(v => typeof v === 'string' ? v.trim() : v, z.string().optional()),

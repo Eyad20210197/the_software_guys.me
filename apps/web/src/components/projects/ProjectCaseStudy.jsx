@@ -200,7 +200,6 @@ export default function ProjectCaseStudy({
                 priority
                 sizes="(max-width: 1200px) 100vw, 1200px"
                 className="case-stage-image"
-                unoptimized
               />
             </div>
 
@@ -255,7 +254,6 @@ export default function ProjectCaseStudy({
                     alt={alt(media)}
                     width={120}
                     height={75}
-                    unoptimized
                   />
                   <span className="case-thumb-number">{index + 1}</span>
                 </button>
@@ -323,7 +321,6 @@ export default function ProjectCaseStudy({
                 fill
                 sizes="100vw"
                 className="case-lightbox-image"
-                unoptimized
               />
 
               {mediaList.length > 1 && (

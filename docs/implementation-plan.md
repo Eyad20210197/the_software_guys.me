@@ -190,9 +190,9 @@ records through filters, counts, exports, or raw metrics.
 
 ## Phase 7 - Launch hardening and operations
 
-Implementation status: production topology, Cloudinary storage adapter, reverse-proxy handling,
+Implementation status: production topology, ImageKit storage adapter, reverse-proxy handling,
 container health checks, security headers, environment templates, and deployment/rollback runbook
-complete in code. Real Vercel, Coolify, Cloudinary, DNS, backup/restore, and browser/device evidence
+complete in code. Real Vercel, Coolify, ImageKit, DNS, backup/restore, and browser/device evidence
 remain environment gates and cannot be completed without production account access and secrets.
 
 Outcome: the verified product can be operated and recovered safely in production.

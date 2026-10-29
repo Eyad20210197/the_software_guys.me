@@ -116,6 +116,29 @@ const dictionaries = {
         text: "أخبرنا بما تريد بناءه، وسنساعدك على تحويل الفكرة إلى حل برمجي واضح وعملي.",
         cta: "تحدث مع The Software Guys",
       },
+      faq: {
+        label: "الأسئلة الشائعة",
+        title: "إجابات واضحة",
+        accent: "عن طريقة عملنا.",
+        items: [
+          {
+            q: "كم يستغرق بناء المشروع؟",
+            a: "تعتمد المدة على نطاق المشروع، ولكن بفضل أسلوبنا السريع والمنظم نبدأ بتسليم المراحل الأولى القابلة للاستخدام خلال أسابيع معدودة.",
+          },
+          {
+            q: "كيف يتم تسعير المشاريع؟",
+            a: "نقدم تسعيراً واضحاً وعادلاً ومحدداً بناءً على متطلبات عملك الفعلية، بدون أي تكاليف خفية.",
+          },
+          {
+            q: "هل تقدمون الدعم الفني بعد إطلاق المنتج؟",
+            a: "نعم، نبقى معك بعد الإطلاق لضمان استقرار النظام ومواصلة التطوير والتحسين المستمر.",
+          },
+          {
+            q: "من يملك الكود المصدري والملكية الفكرية؟",
+            a: "أنت تملك الكود البرمجي بالكامل والبيانات والملكية الفكرية لمشروعك فور اكتمال التسليم.",
+          },
+        ],
+      },
       footer: {
         text: "نحوّل فكرتك إلى برمجيات حقيقية — بصورة أسرع وأذكى.",
         copyright: "© 2026 The Software Guys",
@@ -606,6 +629,29 @@ const dictionaries = {
         accent: "something real.",
         text: "Tell us what you're trying to build. We'll help turn the idea into a clear, practical software solution.",
         cta: "Talk to The Software Guys",
+      },
+      faq: {
+        label: "Frequently Asked Questions",
+        title: "Clear answers",
+        accent: "about how we build.",
+        items: [
+          {
+            q: "How long does it take to build a project?",
+            a: "Timelines depend on project scope, but with our structured and rapid execution, initial working milestones are delivered in just a few weeks.",
+          },
+          {
+            q: "How are projects priced?",
+            a: "We offer transparent, fair, and competitive pricing tailored to your actual business requirements, with zero hidden surprises.",
+          },
+          {
+            q: "Do you provide post-launch support?",
+            a: "Yes, we partner with you beyond launch to ensure system reliability, ongoing maintenance, and iterative feature growth.",
+          },
+          {
+            q: "Who owns the code and intellectual property?",
+            a: "You own 100% of the code, data, and intellectual property upon project delivery.",
+          },
+        ],
       },
       footer: {
         text: "We turn your idea into real software — faster and smarter.",

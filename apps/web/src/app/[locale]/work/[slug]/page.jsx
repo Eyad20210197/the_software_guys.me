@@ -15,12 +15,28 @@ export async function generateMetadata({ params }) {
   const { locale, slug } = await params;
   const project = await getProject(locale, slug);
   if (!project) return {};
+  const title = project.seoTitle || project.title;
+  const description = project.seoDescription || project.summary;
+  const imageUrl = project.media?.[0]?.url;
   return {
-    title: project.seoTitle || project.title,
-    description: project.seoDescription || project.summary,
+    title,
+    description,
     alternates: {
       canonical: `/${locale}/work/${project.slug}`,
       languages: { ar: `/ar/work/${project.slug}`, en: `/en/work/${project.slug}` },
+    },
+    openGraph: {
+      title,
+      description,
+      type: "article",
+      locale: locale === "ar" ? "ar_EG" : "en_US",
+      ...(imageUrl ? { images: [{ url: imageUrl, alt: project.media?.[0]?.alt || title }] } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      ...(imageUrl ? { images: [imageUrl] } : {}),
     },
   };
 }
@@ -29,5 +45,21 @@ export default async function CaseStudyPage({ params }) {
   const { locale, slug } = await params;
   const project = await getProject(locale, slug);
   if (!project) notFound();
-  return <ProjectCaseStudy locale={locale} messages={getDictionary(locale).projects} endpoint="" initialProject={project} />;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name: project.title,
+    description: project.summary,
+    url: `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/${locale}/work/${project.slug}`,
+    ...(project.media?.[0]?.url ? { image: project.media[0].url } : {}),
+  };
+  return (
+    <>
+      <ProjectCaseStudy locale={locale} messages={getDictionary(locale).projects} endpoint="" initialProject={project} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replaceAll("<", "\\u003c") }}
+      />
+    </>
+  );
 }

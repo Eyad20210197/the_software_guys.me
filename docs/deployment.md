@@ -24,16 +24,15 @@ ownership before the API starts. This protects local uploads during the migratio
 does not make old local records appear on ImageKit automatically: each old image still needs to
 be re-uploaded and its old media record archived.
 
-## 2. Coolify API and database
+## 2. Coolify API (Supabase Managed Database)
 
-Use a Docker Compose resource from this repository with `compose.production.yaml`. The stack makes
-PostgreSQL private, runs migrations before the API, waits for readiness, and uses the API Docker
-health check for routing.
+Use a Docker Compose resource from this repository with `compose.production.yaml`. The stack connects
+directly to Supabase-managed PostgreSQL, runs migrations before the API starts, waits for readiness,
+and uses the API Docker health check for routing. There is no local PostgreSQL container running on the VPS.
 
-Set every value from `.env.production.example` in Coolify. Generate passwords and secrets with a
-cryptographically secure password manager; do not use the examples. Assign the API service domain
-`https://api.thesoftwareguys.tech`, internal port `4000`, enable HTTPS, and do not expose PostgreSQL.
-Set the DNS A/AAAA record to the VPS as instructed by Coolify.
+Set every value from `.env.production.example` in Coolify, including the secret `DATABASE_URL` pointing
+to your Supabase PostgreSQL instance. Assign the API service domain `https://api.thesoftwareguys.tech`,
+internal port `4000`, and enable HTTPS. Set the DNS A/AAAA record to the VPS as instructed by Coolify.
 
 `TRUST_PROXY_HOPS=1` is required for the normal single Coolify proxy hop so inquiry rate limits and
 privacy hashes receive the visitor address. If another CDN/proxy is added, measure the trusted hop
@@ -76,15 +75,14 @@ allow-listed staging API/origin; never weaken production CORS for arbitrary prev
 4. Sign in, upload a non-public verification image, preview both locales, then archive it.
 5. Submit representative English and Arabic inquiries, assign one, complete a follow-up, and verify
    report reconciliation. Remove only clearly identified verification business rows afterward.
-6. Check sitemap, robots, canonical/language metadata, Cloudinary images, keyboard navigation,
+6. Check sitemap, robots, canonical/language metadata, ImageKit CDN images, keyboard navigation,
    mobile layouts, and browser console/network errors.
 
 ## 5. Backup, restore, and rollback
 
 - Schedule encrypted daily PostgreSQL backups in Coolify and copy them off-server. Retain at least
   one weekly and one monthly restore point according to the business retention decision.
-- Cloudinary is off-server media storage; enable the plan's backup/versioning controls if available
-  and retain asset identifiers in PostgreSQL backups.
+- ImageKit is off-server media storage; retain asset identifiers in PostgreSQL backups.
 - Rehearse restore into an isolated PostgreSQL service before launch. Record duration and row-count
   reconciliation without connecting the restored database to production traffic.
 - Application rollback: redeploy the previous immutable Git commit/image. Database rollback is a
@@ -102,7 +100,7 @@ cookies, authorization, bodies, contact data, IP addresses, and URL query values
 - API and web production builds pass, containers are non-root, and health checks are green.
 - HTTPS, exact CORS, cookie sign-in/sign-out, proxy IP behavior, and CSRF rejection are verified.
 - No secrets appear in Git, Vercel client variables, images, logs, or browser bundles.
-- Cloudinary upload/preview/public delivery works for JPEG, PNG, and WebP; invalid and over-3-MiB
+- ImageKit upload/preview/public delivery works for JPEG, PNG, and WebP; invalid and over-3-MiB
   files fail safely.
 - Arabic is reviewed as Egyptian Arabic with the approved youthful tone; existing approved Arabic
   is unchanged. Empty/unpublished material remains private.
