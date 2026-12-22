@@ -6,7 +6,7 @@ import {
   requestContext,
 } from "../identity/identity.middleware.js";
 
-const localeSchema = z.object({ locale: z.enum(["ar", "en"]).default("ar") });
+const localeSchema = z.object({ locale: z.enum(["ar", "en"]).default("en") });
 const sourceSchema = z
   .object({
     sourcePath: z.string().max(500).optional(),

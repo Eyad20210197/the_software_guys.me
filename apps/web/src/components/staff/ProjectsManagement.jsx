@@ -6,10 +6,12 @@ import {
   ArrowDown,
   ArrowUp,
   Eye,
+  Film,
   ImagePlus,
   Pencil,
   Plus,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { apiRequest } from "../../lib/api-client.js";
@@ -42,6 +44,7 @@ const fieldLimits = {
   seoDescription: 170,
 };
 const maxMediaBytes = 3 * 1024 * 1024;
+const maxVideoBytes = 25 * 1024 * 1024;
 
 function LimitedField({
   as = "input",
@@ -117,6 +120,10 @@ function projectPayload(form) {
     slug: form.get("slug"),
     developmentStatus: form.get("developmentStatus"),
     isFeatured: form.get("isFeatured") === "on",
+    clientName: form.get("clientName") || "",
+    clientIndustry: form.get("clientIndustry") || "",
+    liveUrl: form.get("liveUrl") || "",
+    presentationUrl: form.get("presentationUrl") || "",
     services: form
       .get("services")
       .split(",")
@@ -144,7 +151,9 @@ export default function ProjectsManagement({ locale, dictionary }) {
   const [selected, setSelected] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [videoBusy, setVideoBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [videoMessage, setVideoMessage] = useState("");
   const [mediaMessage, setMediaMessage] = useState("");
   const [error, setError] = useState("");
   const [issues, setIssues] = useState([]);
@@ -292,6 +301,55 @@ export default function ProjectsManagement({ locale, dictionary }) {
       setError(requestError.message || t.actionError);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function uploadHeroVideo(event) {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const fileInput = formElement.querySelector('input[type="file"]');
+    const file = fileInput?.files?.[0];
+    if (!file) return;
+    if (file.size > maxVideoBytes) {
+      setError(t.heroVideoTooLarge);
+      return;
+    }
+    setVideoBusy(true);
+    setError("");
+    setVideoMessage("");
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const data = await apiRequest(`/staff/projects/${selected.id}/hero-video`, {
+        method: "POST",
+        body: formData,
+      });
+      formElement.reset();
+      setSelected(data.project);
+      await load(data.project.id);
+      setVideoMessage(t.heroVideoSaved);
+    } catch (requestError) {
+      setError(requestError.message || t.actionError);
+    } finally {
+      setVideoBusy(false);
+    }
+  }
+
+  async function removeHeroVideo() {
+    setVideoBusy(true);
+    setError("");
+    setVideoMessage("");
+    try {
+      const data = await apiRequest(`/staff/projects/${selected.id}/hero-video`, {
+        method: "DELETE",
+      });
+      setSelected(data.project);
+      await load(data.project.id);
+      setVideoMessage(t.heroVideoRemoved);
+    } catch (requestError) {
+      setError(requestError.message || t.actionError);
+    } finally {
+      setVideoBusy(false);
     }
   }
 
@@ -471,6 +529,44 @@ export default function ProjectsManagement({ locale, dictionary }) {
                 {t.featured}
               </label>
               <label>
+                {t.clientName}
+                <LimitedField
+                  name="clientName"
+                  defaultValue={selected?.clientName || ""}
+                  placeholder={t.clientNameHint}
+                  maxLength={160}
+                />
+              </label>
+              <label>
+                {t.clientIndustry}
+                <LimitedField
+                  name="clientIndustry"
+                  defaultValue={selected?.clientIndustry || ""}
+                  placeholder={t.clientIndustryHint}
+                  maxLength={120}
+                />
+              </label>
+              <label>
+                {t.liveUrl}
+                <LimitedField
+                  type="url"
+                  name="liveUrl"
+                  defaultValue={selected?.liveUrl || ""}
+                  placeholder={t.liveUrlHint}
+                  maxLength={500}
+                />
+              </label>
+              <label>
+                {t.presentationUrl}
+                <LimitedField
+                  type="url"
+                  name="presentationUrl"
+                  defaultValue={selected?.presentationUrl || ""}
+                  placeholder={t.presentationUrlHint}
+                  maxLength={500}
+                />
+              </label>
+              <label>
                 {t.services}
                 <TagField
                   name="services"
@@ -564,6 +660,57 @@ export default function ProjectsManagement({ locale, dictionary }) {
                   </button>
                 )}
               </div>
+              <section className="media-editor hero-video-editor">
+                <h3>{t.heroVideo}</h3>
+                {videoMessage && (
+                  <p className="form-success" role="status">
+                    {videoMessage}
+                  </p>
+                )}
+                {selected.heroVideo && (
+                  <div className="staff-video-preview">
+                    <video
+                      src={selected.heroVideo.url}
+                      controls
+                      playsInline
+                      preload="metadata"
+                    />
+                    <div className="staff-video-meta">
+                      <span>
+                        {(selected.heroVideo.byteSize / (1024 * 1024)).toFixed(2)} MB · {selected.heroVideo.mimeType}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={videoBusy}
+                        onClick={removeHeroVideo}
+                      >
+                        <Trash2 size={15} />
+                        {t.removeHeroVideo}
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <form onSubmit={uploadHeroVideo} className="staff-video-form">
+                  <label>
+                    {selected.heroVideo ? t.replaceHeroVideo : t.uploadHeroVideo}
+                    <input
+                      name="file"
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime"
+                      required
+                    />
+                    <small className="upload-hint">{t.heroVideoHint}</small>
+                  </label>
+                  <button type="submit" disabled={videoBusy}>
+                    <Film size={16} />
+                    {videoBusy
+                      ? t.uploadingVideo
+                      : selected.heroVideo
+                        ? t.replaceHeroVideo
+                        : t.uploadHeroVideo}
+                  </button>
+                </form>
+              </section>
               <section className="media-editor">
                 <h3>{t.media}</h3>
                 {mediaMessage && (

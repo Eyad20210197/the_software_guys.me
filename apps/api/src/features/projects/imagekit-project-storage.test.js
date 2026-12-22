@@ -56,4 +56,16 @@ test("ImageKit storage validates configuration, uploads files, generates URLs, a
   const deleteCall = calls.find((c) => c[0] === "deleteFile");
   assert.ok(deleteCall);
   assert.equal(deleteCall[1], "654321abcdef");
+
+  // Video support: uploads into /videos subfolder and serves URL without image-only transforms
+  assert.equal(storage.acceptsVideo("video/mp4"), true);
+  assert.equal(storage.acceptsVideo("video/webm"), true);
+  assert.equal(storage.acceptsVideo("image/png"), false);
+  const videoResult = await storage.save(Buffer.from("fake-mp4-bytes"), "video/mp4");
+  assert.ok(videoResult.storageKey.includes("/softwareguys/projects/videos/"));
+  const urlCallsBefore = calls.length;
+  storage.url(videoResult.storageKey);
+  const lastUrlCall = calls[urlCallsBefore];
+  assert.equal(lastUrlCall[0], "url");
+  assert.equal(lastUrlCall[1].transformation, undefined);
 });

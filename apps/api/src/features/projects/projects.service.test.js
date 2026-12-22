@@ -67,12 +67,20 @@ test('publication requires complete bilingual copy and accessible media', async 
 test('public project responses contain only the requested locale', async () => {
   const item = project({
     publicationStatus: 'published',
+    clientName: 'Al Noor Clinics',
+    clientIndustry: 'Healthcare',
+    liveUrl: 'https://alnoor.example.com',
+    presentationUrl: 'https://pitch.com/v/alnoor-showcase',
     translations: [translation('ar', { title: 'العنوان' }), translation('en', { title: 'English title' })],
     media: [record({ id: 'media-id', storageKey: 'image.webp', mimeType: 'image/webp', byteSize: 20, altAr: 'وصف', altEn: 'Description', captionAr: '', captionEn: '', attribution: '', position: 0 })],
   });
   const service = createProjectsService(repositoryFor(item), identity, storage);
   const response = await service.getPublic(item.slug, 'ar');
   assert.equal(response.title, 'العنوان');
+  assert.equal(response.clientName, 'Al Noor Clinics');
+  assert.equal(response.clientIndustry, 'Healthcare');
+  assert.equal(response.liveUrl, 'https://alnoor.example.com');
+  assert.equal(response.presentationUrl, 'https://pitch.com/v/alnoor-showcase');
   assert.equal(response.media[0].alt, 'وصف');
   assert.equal(response.translations, undefined);
   assert.equal(response.media[0].altEn, undefined);
@@ -113,5 +121,33 @@ test('addMedia deduplicates identical image files by SHA-256 and skips cloud sto
 
   assert.equal(res.id, 'media-existing');
   assert.equal(saveCalls, 0); // Verified: storage.save was never called!
+});
+
+test('setHeroVideo uploads, replaces previous video, and removeHeroVideo cleans up storage', async () => {
+  const removed = [];
+  let counter = 0;
+  const mockStorage = {
+    acceptsVideo(mime) { return mime === 'video/mp4' || mime === 'video/webm'; },
+    async save() {
+      counter++;
+      return { storageKey: `vid-${counter}.mp4`, url: `http://localhost/media/vid-${counter}.mp4` };
+    },
+    url(key) { return `http://localhost/media/${key}`; },
+    async remove(key) { removed.push(key); },
+  };
+  const item = project({ heroVideoStorageKey: '', heroVideoMimeType: '', heroVideoByteSize: 0 });
+  const service = createProjectsService(repositoryFor(item), identity, mockStorage);
+
+  const first = await service.setHeroVideo(admin, item.id, { buffer: Buffer.from('mp4-a'), mimetype: 'video/mp4', size: 1200 });
+  assert.equal(first.heroVideo.url, 'http://localhost/media/vid-1.mp4');
+  assert.equal(removed.length, 0);
+
+  const second = await service.setHeroVideo(admin, item.id, { buffer: Buffer.from('mp4-b'), mimetype: 'video/webm', size: 2400 });
+  assert.equal(second.heroVideo.url, 'http://localhost/media/vid-2.mp4');
+  assert.deepEqual(removed, ['vid-1.mp4']);
+
+  const cleared = await service.removeHeroVideo(admin, item.id);
+  assert.equal(cleared.heroVideo, null);
+  assert.deepEqual(removed, ['vid-1.mp4', 'vid-2.mp4']);
 });
 

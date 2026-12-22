@@ -5,7 +5,7 @@ export function proxy(request) {
   const { pathname } = request.nextUrl;
   const hasLocale = locales.some(locale => pathname === `/${locale}` || pathname.startsWith(`/${locale}/`));
   if (hasLocale) return NextResponse.next();
-  request.nextUrl.pathname = `/ar${pathname}`;
+  request.nextUrl.pathname = `/en${pathname}`;
   return NextResponse.redirect(request.nextUrl);
 }
 

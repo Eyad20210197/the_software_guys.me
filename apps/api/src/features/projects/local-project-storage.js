@@ -1,23 +1,46 @@
-import path from 'node:path';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
+import path from "node:path";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 
-const extensions = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
+const imageExtensions = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+const videoExtensions = {
+  "video/mp4": ".mp4",
+  "video/webm": ".webm",
+  "video/quicktime": ".mov",
+};
+const allExtensions = { ...imageExtensions, ...videoExtensions };
 
 export function createLocalProjectStorage({ rootDirectory, publicApiUrl }) {
   return {
-    accepts(mimeType) { return Object.hasOwn(extensions, mimeType); },
+    accepts(mimeType) {
+      return Object.hasOwn(imageExtensions, mimeType);
+    },
+    acceptsVideo(mimeType) {
+      return Object.hasOwn(videoExtensions, mimeType);
+    },
     async save(buffer, mimeType) {
       await mkdir(rootDirectory, { recursive: true });
-      const storageKey = `${randomUUID()}${extensions[mimeType]}`;
-      await writeFile(path.join(rootDirectory, storageKey), buffer, { flag: 'wx' });
+      const ext = allExtensions[mimeType];
+      if (!ext) throw new Error(`Unsupported media type: ${mimeType}`);
+      const storageKey = `${randomUUID()}${ext}`;
+      await writeFile(path.join(rootDirectory, storageKey), buffer, {
+        flag: "wx",
+      });
       return { storageKey, url: `${publicApiUrl}/media/projects/${storageKey}` };
     },
-    url(storageKey) { return `${publicApiUrl}/media/projects/${storageKey}`; },
+    url(storageKey) {
+      return `${publicApiUrl}/media/projects/${storageKey}`;
+    },
     async remove(storageKey) {
-      await unlink(path.join(rootDirectory, path.basename(storageKey))).catch(error => {
-        if (error.code !== 'ENOENT') throw error;
-      });
+      await unlink(path.join(rootDirectory, path.basename(storageKey))).catch(
+        (error) => {
+          if (error.code !== "ENOENT") throw error;
+        },
+      );
     },
   };
 }

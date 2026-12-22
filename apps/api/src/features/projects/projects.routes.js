@@ -18,6 +18,16 @@ const translationSchema = z
     seoDescription: z.string().trim().max(170).default(""),
   })
   .strict();
+const optionalHttpUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .default("")
+  .refine(
+    (value) => value === "" || /^https?:\/\/[^\s]+$/i.test(value),
+    "Must be a valid http:// or https:// URL.",
+  );
+
 const projectSchema = z
   .object({
     slug: z
@@ -33,6 +43,10 @@ const projectSchema = z
       "on-hold",
     ]),
     isFeatured: z.boolean().default(false),
+    clientName: z.string().trim().max(160).default(""),
+    clientIndustry: z.string().trim().max(120).default(""),
+    liveUrl: optionalHttpUrlSchema,
+    presentationUrl: optionalHttpUrlSchema,
     services: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
     technologies: z.array(z.string().trim().min(1).max(80)).max(30).default([]),
     translations: z
@@ -43,7 +57,7 @@ const projectSchema = z
 const idSchema = z.object({ projectId: z.uuid() });
 const mediaIdSchema = z.object({ projectId: z.uuid(), mediaId: z.uuid() });
 const slugSchema = z.object({ slug: z.string().min(2).max(120) });
-const localeSchema = z.object({ locale: z.enum(["ar", "en"]).default("ar") });
+const localeSchema = z.object({ locale: z.enum(["ar", "en"]).default("en") });
 const mediaSchema = z
   .object({
     altAr: z.string().trim().min(1).max(240),
@@ -57,6 +71,7 @@ const mediaOrderSchema = z
   .object({ mediaIds: z.array(z.uuid()).max(100) })
   .strict();
 const MAX_MEDIA_BYTES = 3 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 
 function parse(schema, value) {
   const result = schema.safeParse(value);
@@ -89,6 +104,10 @@ export function createProjectsRouter(
     storage: multer.memoryStorage(),
     limits: { fileSize: MAX_MEDIA_BYTES, files: 1, fields: 5, parts: 7 },
   });
+  const videoUploader = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_VIDEO_BYTES, files: 1, fields: 2, parts: 4 },
+  });
   const uploadOne = (request, response, next) =>
     uploader.single("file")(request, response, (error) => {
       if (!error) return next();
@@ -102,6 +121,21 @@ export function createProjectsRouter(
         );
       return next(
         new ApiError(422, "INVALID_MEDIA", "The image upload is invalid."),
+      );
+    });
+  const uploadHeroVideo = (request, response, next) =>
+    videoUploader.single("file")(request, response, (error) => {
+      if (!error) return next();
+      if (error.code === "LIMIT_FILE_SIZE")
+        return next(
+          new ApiError(
+            413,
+            "VIDEO_TOO_LARGE",
+            "The hero video must be 25 MiB or smaller.",
+          ),
+        );
+      return next(
+        new ApiError(422, "INVALID_VIDEO", "The video upload is invalid."),
       );
     });
 
@@ -222,6 +256,34 @@ export function createProjectsRouter(
         request.auth.user,
         projectId,
         mediaIds,
+        requestContext(request),
+      );
+      response.json({ data: { project } });
+    },
+  );
+  router.post(
+    "/staff/projects/:projectId/hero-video",
+    authenticate,
+    uploadHeroVideo,
+    async (request, response) => {
+      const { projectId } = parse(idSchema, request.params);
+      const project = await projectsService.setHeroVideo(
+        request.auth.user,
+        projectId,
+        request.file,
+        requestContext(request),
+      );
+      response.status(201).json({ data: { project } });
+    },
+  );
+  router.delete(
+    "/staff/projects/:projectId/hero-video",
+    authenticate,
+    async (request, response) => {
+      const { projectId } = parse(idSchema, request.params);
+      const project = await projectsService.removeHeroVideo(
+        request.auth.user,
+        projectId,
         requestContext(request),
       );
       response.json({ data: { project } });

@@ -1,12 +1,17 @@
 import ImageKit from "imagekit";
 import { createHash } from "node:crypto";
 
-const mimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+const imageMimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+const videoMimeTypes = new Set(["video/mp4", "video/webm", "video/quicktime"]);
 const extensions = {
   "image/jpeg": ".jpg",
   "image/png": ".png",
   "image/webp": ".webp",
+  "video/mp4": ".mp4",
+  "video/webm": ".webm",
+  "video/quicktime": ".mov",
 };
+const VIDEO_PATH_PATTERN = /\.(mp4|webm|mov)$/i;
 
 function normalizeFolder(folder) {
   if (!folder) return "/softwareguys/projects";
@@ -39,20 +44,25 @@ export function createImageKitProjectStorage({
 
   return {
     accepts(mimeType) {
-      return mimeTypes.has(mimeType);
+      return imageMimeTypes.has(mimeType);
+    },
+    acceptsVideo(mimeType) {
+      return videoMimeTypes.has(mimeType);
     },
     async save(buffer, mimeType) {
       const ext = extensions[mimeType] || ".jpg";
+      const isVideo = videoMimeTypes.has(mimeType);
       const hash = createHash("sha256").update(buffer).digest("hex").slice(0, 32);
       const fileName = `${hash}${ext}`;
+      const targetFolder = isVideo ? `${normalizedFolder}/videos` : normalizedFolder;
       const response = await ik.upload({
         file: buffer,
         fileName,
-        folder: normalizedFolder,
+        folder: targetFolder,
         useUniqueFileName: false,
       });
       const filePath = normalizePath(
-        response.filePath || `${normalizedFolder}/${response.name || fileName}`,
+        response.filePath || `${targetFolder}/${response.name || fileName}`,
       );
       const storageKey = `${response.fileId}::${filePath}`;
       return {
@@ -72,6 +82,9 @@ export function createImageKitProjectStorage({
         ? storageKey.slice(storageKey.indexOf("::") + 2)
         : storageKey;
       const filePath = normalizePath(rawPath);
+      if (VIDEO_PATH_PATTERN.test(filePath)) {
+        return ik.url({ path: filePath });
+      }
       return ik.url({
         path: filePath,
         transformation: [{ quality: "auto" }],

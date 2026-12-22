@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "../../lib/api-client.js";
+import BrandLogo from "../marketing/BrandLogo.jsx";
 
 function visible(field, answers) {
   return (
@@ -38,7 +40,8 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
   const [issues, setIssues] = useState([]);
   const [submitted, setSubmitted] = useState(null);
   const storageKey = `tsg-inquiry-draft-${locale}`;
-  const languageHref = `/${locale === "ar" ? "en" : "ar"}/start-project${projectSlug ? `?project=${encodeURIComponent(projectSlug)}` : ""}`;
+  const isAr = locale === "ar";
+  const languageHref = `/${isAr ? "en" : "ar"}/start-project${projectSlug ? `?project=${encodeURIComponent(projectSlug)}` : ""}`;
 
   useEffect(() => {
     if (started.current) return;
@@ -154,28 +157,57 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
 
   if (error && !wizard)
     return (
-      <main className="inquiry-state">
-        <p className="form-error">{error}</p>
-        <Link href={`/${locale}`}>{text.home}</Link>
+      <main className="tsg-state-page">
+        <div className="tsg-state-card">
+          <div className="tsg-state-mascot">
+            <Image
+              src="/assets/tsg-mascot.png"
+              alt="The Software Guys mascot"
+              width={108}
+              height={144}
+            />
+          </div>
+          <p className="tsg-eyebrow-dark">{text.eyebrow}</p>
+          <h1>{isAr ? "تواصل معنا مباشرة" : "Reach us directly."}</h1>
+          <p className="tsg-state-copy">{error}</p>
+          <div className="tsg-state-actions">
+            <a
+              className="tsg-btn tsg-btn-blue"
+              href="mailto:softwareguys.support@gmail.com"
+            >
+              {isAr ? "راسلنا عبر البريد" : "Email our team"}
+            </a>
+            <Link className="tsg-btn tsg-btn-outline" href={`/${locale}`}>
+              {text.home}
+            </Link>
+          </div>
+        </div>
       </main>
     );
+
   if (!wizard || !draft)
     return (
       <main className="inquiry-state">
         <LoaderCircle className="spin" aria-label={text.loading} />
       </main>
     );
+
   if (submitted)
     return (
-      <main className="inquiry-page">
-        <section className="inquiry-success">
-          <div>
-            <Check size={34} />
+      <main className="tsg-state-page">
+        <section className="tsg-state-card is-success">
+          <div className="tsg-success-badge">
+            <Check size={32} />
           </div>
-          <p>{text.successLabel}</p>
+          <p className="tsg-eyebrow-blue">{text.successLabel}</p>
           <h1>{text.successTitle}</h1>
-          <p>{text.successText}</p>
-          <Link href={`/${locale}`}>{text.home}</Link>
+          <p className="tsg-state-copy">{text.successText}</p>
+          <div className="tsg-state-actions">
+            <Link className="tsg-btn tsg-btn-blue" href={`/${locale}`}>
+              {text.home}
+              <ArrowRight size={17} />
+            </Link>
+          </div>
         </section>
       </main>
     );
@@ -185,17 +217,26 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
   const progress = reviewing
     ? 100
     : Math.round(((step + 1) / (wizard.steps.length + 1)) * 100);
+
   return (
-    <main className="inquiry-page">
-      <header className="inquiry-header">
-        <Link href={`/${locale}`}>
-          THE SOFTWARE
-          <br />
-          GUYS
-        </Link>
-        <span>{saveState || text.privateDraft}</span>
-        <Link href={languageHref}>{locale === "ar" ? "EN" : "AR"}</Link>
+    <main className="inquiry-page tsg-inquiry-studio">
+      <header className="tsg-subpage-header">
+        <div className="tsg-shell tsg-subpage-header-inner">
+          <Link href={`/${locale}`} aria-label={text.home}>
+            <BrandLogo variant="dark" compact />
+          </Link>
+          <span className="tsg-draft-status">
+            {saveState || text.privateDraft}
+          </span>
+          <Link
+            className="tsg-lang-pill is-light-surface"
+            href={languageHref}
+          >
+            {isAr ? "EN" : "العربية"}
+          </Link>
+        </div>
       </header>
+
       <section className="inquiry-shell">
         <div className="inquiry-progress">
           <span>
@@ -207,11 +248,26 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
             <i style={{ width: `${progress}%` }} />
           </div>
         </div>
+
         <div className="inquiry-title">
           <p>{text.eyebrow}</p>
           <h1>{reviewing ? text.reviewTitle : text.title}</h1>
           <p>{reviewing ? text.reviewIntro : text.intro}</p>
         </div>
+
+        {text.mascotNote && !reviewing && (
+          <div className="tsg-wizard-tip">
+            <Image
+              src="/assets/tsg-mascot.png"
+              alt=""
+              width={44}
+              height={58}
+              aria-hidden="true"
+            />
+            <p>{text.mascotNote}</p>
+          </div>
+        )}
+
         {error && (
           <div className="form-error" role="alert">
             <p>{error}</p>
@@ -224,8 +280,9 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
             )}
           </div>
         )}
+
         {!reviewing ? (
-          <form className="inquiry-form" onSubmit={next}>
+          <form className="inquiry-form tsg-wizard-card" onSubmit={next}>
             {currentStep.fields
               .filter((field) => visible(field, answers))
               .map((field) => (
@@ -268,7 +325,7 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
                       required={field.required}
                       maxLength={field.maxLength}
                       minLength={20}
-                      rows={7}
+                      rows={6}
                     />
                   )}
                   {["text", "email", "tel", "honeypot"].includes(
@@ -319,7 +376,7 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
             </div>
           </form>
         ) : (
-          <section className="inquiry-review">
+          <section className="inquiry-review tsg-wizard-card">
             {wizard.steps
               .flatMap((item) => item.fields)
               .filter(
@@ -352,6 +409,7 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
             </div>
           </section>
         )}
+
         <button
           className="start-over"
           type="button"

@@ -6,6 +6,7 @@ import {
   LinkedinIcon,
   TiktokIcon,
 } from "../icons/SocialIcons.jsx";
+import BrandLogo from "./BrandLogo.jsx";
 
 function localHref(href, locale) {
   if (!href) return `/${locale}`;
@@ -24,27 +25,29 @@ export default function Footer({
     footer?.title ||
     (isAr
       ? "نحوّل فكرتك إلى برمجيات حقيقية — بصورة أسرع وأذكى."
-      : "We turn your idea into real software — faster and smarter.");
+      : "Custom websites, mobile apps, and business systems — delivered faster, built to fit, and 100% yours.");
   const footerSummary =
     footer?.summary ||
-    (isAr ? "© 2026 The Software Guys" : "© 2026 The Software Guys");
+    (isAr
+      ? "© 2026 The Software Guys"
+      : "© 2026 The Software Guys. All rights reserved.");
 
   const navHeading = messages.navigationTitle || (isAr ? "التنقل" : "Navigation");
-  const contactHeading = messages.contactTitle || (isAr ? "تواصل معنا" : "Contact");
-  const emailLabel = messages.emailUs || (isAr ? "راسلنا عبر البريد" : "Email Us");
-  const naLabel = messages.notAvailable || (isAr ? "غير متاح حالياً" : "N/A");
+  const contactHeading =
+    messages.contactTitle || (isAr ? "تواصل معنا" : "Contact");
+  const emailLabel =
+    messages.emailUs || (isAr ? "راسلنا عبر البريد" : "Email us");
+  const naLabel =
+    messages.notAvailable || (isAr ? "غير متاح حالياً" : "Coming soon");
 
   return (
-    <footer className="footer-root">
-      <div className="section-inner footer-inner">
-        <div className="footer-grid">
-          {/* Brand & Socials */}
-          <div className="footer-brand">
-            <a className="wordmark footer-mark" href="#top">
-              THE SOFTWARE
-              <br />
-              GUYS
-            </a>
+    <footer className="tsg-footer">
+      <div className="tsg-shell tsg-footer-inner">
+        <div className="tsg-footer-grid">
+          <div className="tsg-footer-brand">
+            <Link className="tsg-footer-logo-link" href={`/${locale}#top`}>
+              <BrandLogo variant="dark" compact />
+            </Link>
             <p>{footerTitle}</p>
             <div
               className="footer-socials"
@@ -97,7 +100,6 @@ export default function Footer({
             </div>
           </div>
 
-          {/* Navigation Links */}
           {!!navigation.length && (
             <div className="footer-nav-col">
               <h4 className="footer-col-title">{navHeading}</h4>
@@ -111,14 +113,13 @@ export default function Footer({
             </div>
           )}
 
-          {/* Direct Contacts */}
           <div className="footer-contact-col">
             <h4 className="footer-col-title">{contactHeading}</h4>
             <div className="footer-contacts">
               <a
                 className="footer-contact-item"
                 href="tel:01070465452"
-                aria-label={`Phone: 0201070465452`}
+                aria-label="Phone: 0201070465452"
               >
                 <span className="footer-contact-icon">
                   <Phone size={16} />
@@ -142,9 +143,11 @@ export default function Footer({
           </div>
         </div>
 
-        {/* Footer Bottom / Copyright */}
         <div className="footer-bottom">
           <p className="copyright">{footerSummary}</p>
+          <Link className="tsg-footer-lang" href={`/${isAr ? "en" : "ar"}`}>
+            {isAr ? "English" : "النسخة العربية"}
+          </Link>
         </div>
       </div>
     </footer>

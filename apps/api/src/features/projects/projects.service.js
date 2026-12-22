@@ -27,6 +27,15 @@ function mediaResponse(media, storage, locale) {
   };
 }
 
+function heroVideoResponse(project, storage) {
+  if (!project.heroVideoStorageKey) return null;
+  return {
+    url: storage.url(project.heroVideoStorageKey),
+    mimeType: project.heroVideoMimeType || 'video/mp4',
+    byteSize: project.heroVideoByteSize || 0,
+  };
+}
+
 function staffResponse(project, storage) {
   return {
     id: project.id,
@@ -34,6 +43,11 @@ function staffResponse(project, storage) {
     developmentStatus: project.developmentStatus,
     publicationStatus: project.publicationStatus,
     isFeatured: project.isFeatured,
+    clientName: project.clientName || '',
+    clientIndustry: project.clientIndustry || '',
+    liveUrl: project.liveUrl || '',
+    presentationUrl: project.presentationUrl || '',
+    heroVideo: heroVideoResponse(project, storage),
     services: project.services || [],
     technologies: project.technologies || [],
     publishedAt: project.publishedAt,
@@ -52,6 +66,11 @@ function publicResponse(project, storage) {
     slug: project.slug,
     developmentStatus: project.developmentStatus,
     isFeatured: project.isFeatured,
+    clientName: project.clientName || '',
+    clientIndustry: project.clientIndustry || '',
+    liveUrl: project.liveUrl || '',
+    presentationUrl: project.presentationUrl || '',
+    heroVideo: heroVideoResponse(project, storage),
     services: project.services || [],
     technologies: project.technologies || [],
     publishedAt: project.publishedAt,
@@ -116,7 +135,10 @@ export function createProjectsService(repository, identityService, storage) {
         await repository.transaction(async transaction => {
           await repository.createProject({
             id: projectId, slug: input.slug, developmentStatus: input.developmentStatus,
-            publicationStatus: 'draft', isFeatured: input.isFeatured, services: input.services,
+            publicationStatus: 'draft', isFeatured: input.isFeatured,
+            clientName: input.clientName || '', clientIndustry: input.clientIndustry || '',
+            liveUrl: input.liveUrl || '', presentationUrl: input.presentationUrl || '',
+            services: input.services,
             technologies: input.technologies, createdByUserId: actor.id, updatedByUserId: actor.id,
           }, { transaction });
           for (const locale of ['ar', 'en']) {
@@ -139,6 +161,10 @@ export function createProjectsService(repository, identityService, storage) {
           if (project.publicationStatus === 'archived') throw new ApiError(409, 'PROJECT_ARCHIVED', 'Restore the project before editing it.');
           await repository.updateProject(project, {
             slug: input.slug, developmentStatus: input.developmentStatus, isFeatured: input.isFeatured,
+            clientName: input.clientName ?? project.clientName ?? '',
+            clientIndustry: input.clientIndustry ?? project.clientIndustry ?? '',
+            liveUrl: input.liveUrl ?? project.liveUrl ?? '',
+            presentationUrl: input.presentationUrl ?? project.presentationUrl ?? '',
             services: input.services, technologies: input.technologies, updatedByUserId: actor.id,
           }, { transaction });
           for (const locale of ['ar', 'en']) await repository.upsertTranslation(projectId, locale, input.translations[locale], { transaction });
@@ -234,6 +260,68 @@ export function createProjectsService(repository, identityService, storage) {
         }
         await identityService.recordAudit(actor, { action: 'project-media.reordered', entityType: 'project', entityId: projectId }, context, { transaction });
       });
+      return staffResponse(await repository.findProjectById(projectId), storage);
+    },
+
+    async setHeroVideo(actor, projectId, file, context = {}) {
+      const existing = await loadManaged(actor, projectId);
+      if (existing.publicationStatus === 'archived') {
+        throw new ApiError(409, 'PROJECT_ARCHIVED', 'Restore the project before editing it.');
+      }
+      if (!file || !storage.acceptsVideo?.(file.mimetype)) {
+        throw new ApiError(422, 'INVALID_VIDEO', 'Upload an MP4, WebM, or MOV video file.');
+      }
+      const previousKey = existing.heroVideoStorageKey || '';
+      const stored = await storage.save(file.buffer, file.mimetype);
+      try {
+        await repository.transaction(async transaction => {
+          const project = await loadManaged(actor, projectId, { transaction, lock: transaction.LOCK?.UPDATE });
+          await repository.updateProject(project, {
+            heroVideoStorageKey: stored.storageKey,
+            heroVideoMimeType: file.mimetype,
+            heroVideoByteSize: file.size,
+            updatedByUserId: actor.id,
+          }, { transaction });
+          await identityService.recordAudit(actor, {
+            action: 'project-hero-video.uploaded',
+            entityType: 'project',
+            entityId: projectId,
+            metadata: { mimeType: file.mimetype, byteSize: file.size },
+          }, context, { transaction });
+        });
+      } catch (error) {
+        await storage.remove(stored.storageKey).catch(() => {});
+        throw error;
+      }
+      if (previousKey && previousKey !== stored.storageKey) {
+        await storage.remove(previousKey).catch(() => {});
+      }
+      return staffResponse(await repository.findProjectById(projectId), storage);
+    },
+
+    async removeHeroVideo(actor, projectId, context = {}) {
+      const existing = await loadManaged(actor, projectId);
+      if (existing.publicationStatus === 'archived') {
+        throw new ApiError(409, 'PROJECT_ARCHIVED', 'Restore the project before editing it.');
+      }
+      const previousKey = existing.heroVideoStorageKey || '';
+      await repository.transaction(async transaction => {
+        const project = await loadManaged(actor, projectId, { transaction, lock: transaction.LOCK?.UPDATE });
+        await repository.updateProject(project, {
+          heroVideoStorageKey: '',
+          heroVideoMimeType: '',
+          heroVideoByteSize: 0,
+          updatedByUserId: actor.id,
+        }, { transaction });
+        await identityService.recordAudit(actor, {
+          action: 'project-hero-video.removed',
+          entityType: 'project',
+          entityId: projectId,
+        }, context, { transaction });
+      });
+      if (previousKey) {
+        await storage.remove(previousKey).catch(() => {});
+      }
       return staffResponse(await repository.findProjectById(projectId), storage);
     },
   };

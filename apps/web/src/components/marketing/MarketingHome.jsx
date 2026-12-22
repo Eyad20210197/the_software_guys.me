@@ -2,21 +2,58 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Check, Code2, Database, Layers3, Menu, Smartphone, X } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Globe,
+  LayoutDashboard,
+  Menu,
+  Smartphone,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import PublicProjects from "../projects/PublicProjects.jsx";
+import BrandLogo from "./BrandLogo.jsx";
+import BrandMarquee from "./BrandMarquee.jsx";
 import Footer from "./Footer.jsx";
+import InteractiveProcess3D from "./InteractiveProcess3D.jsx";
+import Scroll3DRuntime from "./Scroll3DRuntime.jsx";
+import TiltCard3D from "./TiltCard3D.jsx";
 
 const serviceIcons = {
-  "web-applications": Code2,
+  "web-applications": Globe,
   "mobile-applications": Smartphone,
-  "business-systems": Database,
-  "custom-software": Layers3,
-  code: Code2,
+  "business-systems": LayoutDashboard,
+  "custom-software": Sparkles,
+  code: Globe,
   mobile: Smartphone,
-  database: Database,
-  layers: Layers3,
+  database: LayoutDashboard,
+  layers: Sparkles,
 };
+
+const LEGACY_EN_JARGON_MAP = {
+  "Web Applications": "Websites & Online Stores",
+  "Mobile Applications": "Mobile Apps",
+  "Business Systems": "Operations & Management Systems",
+  "Custom Software": "Custom Software",
+  "POS, CRM, inventory, booking, ERP and custom management systems.":
+    "Sales, inventory, invoicing, bookings, customer records, and branch reporting connected in one clean workspace.",
+  "Modern UI/UX that people enjoy using":
+    "Clean interfaces your team learns in minutes",
+  "Build & iterate": "Weekly Builds",
+  "Software solutions, without the complexity":
+    "THE SOFTWARE GUYS · CUSTOM SOFTWARE STUDIO",
+  "FAST|execution": "WEEKS, NOT MONTHS|Working builds from day one",
+  "SMART|solutions": "BUILT TO FIT|Designed around your real workflow",
+  "REAL|business value": "100% YOURS|Full ownership on delivery",
+};
+
+function plainEnglish(value, isAr) {
+  if (isAr || typeof value !== "string") return value;
+  return LEGACY_EN_JARGON_MAP[value] || value;
+}
+
 function localHref(href, locale) {
   if (!href) return `/${locale}`;
   if (href.startsWith("/#")) return `/${locale}${href.slice(1)}`;
@@ -31,93 +68,213 @@ export default function MarketingHome({
   projectMessages,
   faqMessages,
   initialProjects = [],
+  brands = [],
 }) {
   const [open, setOpen] = useState(false);
   const otherLocale = locale === "ar" ? "en" : "ar";
   const inquiryHref = `/${locale}/start-project`;
-  const { sections = {}, services = [], products = [], navigation: dynamicNavigation = [] } = content;
+  const {
+    sections = {},
+    services = [],
+    products = [],
+    navigation: dynamicNavigation = [],
+  } = content;
   const isAr = locale === "ar";
 
-  // 1. Static navigation fallback ensuring the navbar always renders
   const defaultNav = [
-    { id: "about", title: staticSite?.nav?.about || (isAr ? "من نحن" : "About"), href: "/#about" },
-    { id: "services", title: staticSite?.nav?.services || (isAr ? "خدماتنا" : "Services"), href: "/#services" },
-    { id: "work", title: isAr ? "أعمالنا" : "Work", href: "/#work" },
-    { id: "products", title: staticSite?.nav?.products || (isAr ? "منتجاتنا" : "Products"), href: "/#products" },
-    { id: "faq", title: isAr ? "الأسئلة الشائعة" : "FAQ", href: "/#faq" },
-    { id: "contact", title: staticSite?.nav?.contact || (isAr ? "تواصل معنا" : "Contact"), href: "/#contact" },
+    {
+      id: "about",
+      title: staticSite?.nav?.about || (isAr ? "من نحن" : "About"),
+      href: "/#about",
+    },
+    {
+      id: "services",
+      title: staticSite?.nav?.services || (isAr ? "خدماتنا" : "What we build"),
+      href: "/#services",
+    },
+    {
+      id: "process",
+      title: isAr ? "كيف نعمل" : "How it works",
+      href: "/#process",
+    },
+    {
+      id: "why",
+      title: isAr ? "لماذا نحن" : "Why us",
+      href: "/#why",
+    },
+    {
+      id: "faq",
+      title: staticSite?.nav?.faq || (isAr ? "الأسئلة الشائعة" : "FAQ"),
+      href: "/#faq",
+    },
   ];
   const navigation = dynamicNavigation.length ? dynamicNavigation : defaultNav;
 
-  // 2. Static section fallbacks ensuring the page is never blank
-  const hero = sections.hero || {
-    label: staticSite?.hero?.eyebrow || (isAr ? "حلول برمجية بلا تعقيد" : "Software solutions, without the complexity"),
-    title: staticSite?.hero?.title || (isAr ? "فكرتك." : "Your idea."),
-    accent: staticSite?.hero?.accent || (isAr ? "برمجياتنا." : "Our software."),
-    summary: staticSite?.hero?.lead || (isAr ? "نحوّل الأفكار إلى أنظمة رقمية قوية تساعد الشركات على توفير الوقت والنمو والعمل بذكاء." : "We turn ideas into powerful digital systems that help businesses save time, grow faster, and work smarter."),
-    ctaLabel: staticSite?.hero?.primary || messages.startProject,
-    items: staticSite?.hero?.proof?.map(([k, v]) => `${k}|${v}`) || [],
-  };
+  const hero = sections.hero
+    ? {
+        ...sections.hero,
+        label: plainEnglish(sections.hero.label, isAr),
+        items: (sections.hero.items || []).map((item) => plainEnglish(item, isAr)),
+      }
+    : {
+        label:
+          staticSite?.hero?.eyebrow ||
+          (isAr
+            ? "حلول برمجية بلا تعقيد"
+            : "THE SOFTWARE GUYS · CUSTOM SOFTWARE STUDIO"),
+        title: staticSite?.hero?.title || (isAr ? "فكرتك." : "Your idea."),
+        accent:
+          staticSite?.hero?.accent || (isAr ? "برمجياتنا." : "Our software."),
+        summary:
+          staticSite?.hero?.lead ||
+          (isAr
+            ? "نحوّل الأفكار إلى أنظمة رقمية قوية تساعد الشركات على توفير الوقت والنمو والعمل بذكاء."
+            : "Websites, mobile apps, and internal business systems built around how your company actually runs — delivered fast, priced clearly, and 100% yours."),
+        ctaLabel: staticSite?.hero?.primary || messages.startProject,
+        items: staticSite?.hero?.proof?.map(([k, v]) => `${k}|${v}`) || [],
+      };
 
   const statement = sections.statement || {
     label: staticSite?.statement?.label || "THE SOFTWARE GUYS",
-    title: staticSite?.statement?.title || (isAr ? "لا تحتاج أن تتحدث بلغة التقنية." : "You don't need to speak tech."),
-    accent: staticSite?.statement?.accent || (isAr ? "فقط احكِ لنا فكرتك." : "Just tell us the idea."),
-    summary: staticSite?.statement?.text || (isAr ? "نستمع إلى العمل وراء الفكرة، ونطوّرها عند الحاجة، ونبسّط التقنية، ثم نبني حلاً يحقق قيمة حقيقية." : "We listen to the business behind the idea, challenge it when needed, simplify the technology, and build a solution that creates real value."),
+    title:
+      staticSite?.statement?.title ||
+      (isAr
+        ? "لا تحتاج أن تتحدث بلغة التقنية."
+        : "Run your business."),
+    accent:
+      staticSite?.statement?.accent ||
+      (isAr ? "فقط احكِ لنا فكرتك." : "We build the software."),
+    summary:
+      staticSite?.statement?.text ||
+      (isAr
+        ? "نستمع إلى العمل وراء الفكرة، ونطوّرها عند الحاجة، ونبسّط التقنية، ثم نبني حلاً يحقق قيمة حقيقية."
+        : "Tell us where operations slow down, where orders slip between WhatsApp and spreadsheets, or what you want to launch next. We build the exact system your team needs — clear scope, fixed milestones, and built to last."),
   };
 
   const servicesIntro = sections["services-intro"] || {
     label: staticSite?.services?.label || (isAr ? "ماذا نبني" : "What we build"),
-    title: staticSite?.services?.title || (isAr ? "مهما كان ما يحتاجه عملك،" : "Whatever your business needs,"),
-    accent: staticSite?.services?.accent || (isAr ? "نحن نبنيه." : "we build it."),
-    summary: staticSite?.services?.intro || (isAr ? "من منتج رقمي متخصص إلى منظومة أعمال متكاملة، مهمتنا أن نحوّل رؤيتك إلى واقع." : "From a focused digital product to a complete business ecosystem, our job is to turn your vision into something real."),
+    title:
+      staticSite?.services?.title ||
+      (isAr ? "مهما كان ما يحتاجه عملك،" : "Whatever your business needs,"),
+    accent:
+      staticSite?.services?.accent || (isAr ? "نحن نبنيه." : "we build it."),
+    summary:
+      staticSite?.services?.intro ||
+      (isAr
+        ? "من منتج رقمي متخصص إلى منظومة أعمال متكاملة، مهمتنا أن نحوّل رؤيتك إلى واقع."
+        : "From high-converting websites and customer mobile apps to full internal operations systems, everything is built around your actual workflow."),
   };
 
+  const staticOutcomes = (staticSite?.services?.cards || []).reduce((acc, card) => {
+    if (card.slug && card.outcome) acc[card.slug] = card.outcome;
+    return acc;
+  }, {});
+
   const servicesList = services.length
-    ? services
-    : (staticSite?.services?.cards?.map((card, i) => ({
+    ? services.map((service) => ({
+        ...service,
+        title: plainEnglish(service.title, isAr),
+        summary: plainEnglish(service.summary, isAr),
+        outcome: staticOutcomes[service.key] || staticOutcomes[service.iconKey] || "",
+      }))
+    : staticSite?.services?.cards?.map((card, i) => ({
         id: card.slug || String(i),
         iconKey: card.slug,
         title: card.title,
         summary: card.text,
+        outcome: card.outcome || "",
         ctaLabel: staticSite?.services?.explore || messages.explore,
-      })) || []);
+      })) || [];
 
-  const why = sections.why || {
-    label: staticSite?.why?.label || (isAr ? "لماذا The Software Guys؟" : "Why The Software Guys?"),
-    title: staticSite?.why?.title || (isAr ? "نحن لا ننفذ الأفكار فقط." : "We don't just"),
-    accent: staticSite?.why?.accent
-      ? `${staticSite.why.accent} ${staticSite.why.ending || ""}`.trim()
-      : (isAr ? "بل نطوّرها." : "execute ideas. We enhance them."),
-    summary: staticSite?.why?.text || (isAr ? "علامتنا مبنية على الفهم العميق للفكرة، والسرعة، والسعر العادل، والتصميم الحديث، والوعي الحقيقي بالأعمال." : "Our brand is built around deep idea understanding, speed, fair pricing, modern design and real business awareness."),
-    ctaLabel: staticSite?.why?.cta || (isAr ? "ابدأ محادثة" : "Start a conversation"),
-    items: staticSite?.why?.reasons || [],
-  };
+  const why = sections.why
+    ? {
+        ...sections.why,
+        items: (sections.why.items || []).map((item) => plainEnglish(item, isAr)),
+      }
+    : {
+        label:
+          staticSite?.why?.label ||
+          (isAr ? "لماذا The Software Guys؟" : "Why The Software Guys?"),
+        title:
+          staticSite?.why?.title ||
+          (isAr ? "نحن لا ننفذ الأفكار فقط." : "We don't just"),
+        accent: staticSite?.why?.accent
+          ? `${staticSite.why.accent} ${staticSite.why.ending || ""}`.trim()
+          : isAr
+            ? "بل نطوّرها."
+            : "build features. We solve business problems.",
+        summary:
+          staticSite?.why?.text ||
+          (isAr
+            ? "علامتنا مبنية على الفهم العميق للفكرة، والسرعة، والسعر العادل، والتصميم الحديث، والوعي الحقيقي بالأعمال."
+            : "Every project starts with how your company operates and makes money — backed by rapid delivery, honest pricing, and clean design."),
+        ctaLabel:
+          staticSite?.why?.cta ||
+          (isAr ? "ابدأ محادثة" : "Start a Project"),
+        items: staticSite?.why?.reasons || [],
+      };
 
-  const process = sections.process || {
-    label: staticSite?.process?.label || (isAr ? "كيف نعمل" : "How we work"),
-    title: staticSite?.process?.title
-      ? `${staticSite.process.title} ${staticSite.process.accent || ""}`.trim()
-      : (isAr ? "من الفكرة" : "From idea"),
-    accent: staticSite?.process?.accent || staticSite?.process?.ending || (isAr ? "إلى الواقع." : "to reality."),
-    summary: staticSite?.process?.text || (isAr ? "بلا مصطلحات تقنية معقدة، وبلا اختفاء بعد التسليم؛ فقط طريق واضح من أول محادثة إلى منتج يعمل." : "No technical jargon. No disappearing after delivery. Just a clear path from the first conversation to a working product."),
-    items: staticSite?.process?.steps || [],
-  };
+  const process = sections.process
+    ? {
+        ...sections.process,
+        items: (sections.process.items || []).map((item) =>
+          plainEnglish(item, isAr),
+        ),
+      }
+    : {
+        label: staticSite?.process?.label || (isAr ? "كيف نعمل" : "How we work"),
+        title: staticSite?.process?.title
+          ? `${staticSite.process.title} ${staticSite.process.accent || ""}`.trim()
+          : isAr
+            ? "من الفكرة"
+            : "From idea",
+        accent:
+          staticSite?.process?.ending ||
+          staticSite?.process?.accent ||
+          (isAr ? "إلى الواقع." : "to live system."),
+        summary:
+          staticSite?.process?.text ||
+          (isAr
+            ? "بلا مصطلحات تقنية معقدة، وبلا اختفاء بعد التسليم؛ فقط طريق واضح من أول محادثة إلى منتج يعمل."
+            : "Clear milestones, weekly previews, and full visibility from discovery call to launch day."),
+        items: staticSite?.process?.steps || [],
+      };
 
   const productsIntro = sections["products-intro"] || {
-    label: staticSite?.products?.label || (isAr ? "ابتكار المنتجات" : "Product innovation"),
-    title: staticSite?.products?.title || (isAr ? "نحن لا نبني" : "We don't only build"),
-    accent: staticSite?.products?.accent || (isAr ? "للعملاء فقط." : "for clients."),
-    summary: staticSite?.products?.text || (isAr ? "نبتكر أيضاً أفكارنا البرمجية ومنتجاتنا الرقمية المبنية حول مشكلات وفرص حقيقية في السوق." : "We create our own software ideas and digital products too — built around real market problems and opportunities."),
-    ctaLabel: staticSite?.products?.cta || (isAr ? "اكتشف منتجاتنا" : "Explore our products"),
+    label:
+      staticSite?.products?.label ||
+      (isAr ? "ابتكار المنتجات" : "Product innovation"),
+    title:
+      staticSite?.products?.title ||
+      (isAr ? "نحن لا نبني" : "We don't only build"),
+    accent:
+      staticSite?.products?.accent || (isAr ? "للعملاء فقط." : "for clients."),
+    summary:
+      staticSite?.products?.text ||
+      (isAr
+        ? "نبتكر أيضاً أفكارنا البرمجية ومنتجاتنا الرقمية المبنية حول مشكلات وفرص حقيقية في السوق."
+        : "We also design, launch, and operate our own software products — so we know firsthand what it takes to ship software that holds up under daily real-world pressure."),
+    ctaLabel:
+      staticSite?.products?.cta ||
+      (isAr ? "اكتشف منتجاتنا" : "Ask about our products"),
   };
 
   const contact = sections.contact || {
-    label: staticSite?.contact?.label || (isAr ? "لديك فكرة؟" : "Have an idea?"),
-    title: staticSite?.contact?.title || (isAr ? "دعنا نبني" : "Let's build"),
-    accent: staticSite?.contact?.accent || (isAr ? "شيئاً حقيقياً." : "something real."),
-    summary: staticSite?.contact?.text || (isAr ? "أخبرنا بما تريد بناءه، وسنساعدك على تحويل الفكرة إلى حل برمجي واضح وعملي." : "Tell us what you're trying to build. We'll help turn the idea into a clear, practical software solution."),
-    ctaLabel: staticSite?.contact?.cta || (isAr ? "تحدث مع The Software Guys" : "Talk to The Software Guys"),
+    label:
+      staticSite?.contact?.label ||
+      (isAr ? "لديك فكرة؟" : "Start a project"),
+    title: staticSite?.contact?.title || (isAr ? "دعنا نبني" : "Ready to build"),
+    accent:
+      staticSite?.contact?.accent ||
+      (isAr ? "شيئاً حقيقياً." : "your next system?"),
+    summary:
+      staticSite?.contact?.text ||
+      (isAr
+        ? "أخبرنا بما تريد بناءه، وسنساعدك على تحويل الفكرة إلى حل برمجي واضح وعملي."
+        : "Share a quick brief about what your business needs. Our team will review it and come back with a clear plan, timeline, and estimate."),
+    ctaLabel:
+      staticSite?.contact?.cta ||
+      (isAr ? "تحدث مع The Software Guys" : "Start Your Project"),
   };
 
   const footer = sections.footer || {
@@ -126,51 +283,81 @@ export default function MarketingHome({
   };
 
   const faq = faqMessages || staticSite?.faq;
+  const heroChips = staticSite?.heroChips || {
+    top: isAr ? "ويب · موبايل · أنظمة" : "Web · Mobile · Systems",
+    bottom: isAr ? "بناء سريع وقابل للتوسع" : "Built to scale with you",
+  };
 
   return (
-    <main>
-      <nav className="nav" aria-label={messages.primaryNavigation}>
-        <div className="nav-inner">
-          <a className="wordmark" href="#top" aria-label={messages.home}>
-            THE SOFTWARE
-            <br />
-            GUYS
+    <main className="tsg-public-root">
+      <Scroll3DRuntime />
+
+      {/* Sticky Glassmorphic Navigation */}
+      <header className="tsg-nav" data-studio-nav="true" data-scrolled="false">
+        <div className="tsg-shell tsg-nav-inner">
+          <a className="tsg-nav-brand" href="#top" aria-label={messages.home}>
+            <BrandLogo variant="light" />
           </a>
-          <div className={`nav-links ${open ? "open" : ""}`}>
+
+          <nav
+            className={`tsg-nav-links ${open ? "is-open" : ""}`}
+            aria-label={messages.primaryNavigation}
+          >
             {navigation.map((item) => (
-              <Link href={localHref(item.href, locale)} onClick={() => setOpen(false)} key={item.id}>
+              <Link
+                href={localHref(item.href, locale)}
+                onClick={() => setOpen(false)}
+                key={item.id}
+              >
                 {item.title}
               </Link>
             ))}
-          </div>
-          <div className="nav-actions">
-            <Link className="nav-language" href={`/${otherLocale}`}>
-              {otherLocale.toUpperCase()}
+            <Link
+              className="tsg-nav-mobile-cta"
+              href={inquiryHref}
+              onClick={() => setOpen(false)}
+            >
+              {staticSite?.nav?.cta || messages.startProject}
+              <ArrowRight size={17} />
             </Link>
-            <Link className="nav-cta" href={inquiryHref}>
-              {hero?.ctaLabel || messages.startProject} <ArrowRight size={17} />
+          </nav>
+
+          <div className="tsg-nav-actions">
+            <Link
+              className="tsg-lang-pill"
+              href={`/${otherLocale}`}
+              aria-label={isAr ? "Switch to English" : "التبديل إلى العربية"}
+            >
+              {isAr ? "EN" : "العربية"}
+            </Link>
+            <Link className="tsg-nav-cta" href={inquiryHref}>
+              {staticSite?.nav?.cta || messages.startProject}
+              <ArrowRight size={16} />
             </Link>
             <button
-              className="menu"
+              className="tsg-menu-btn"
               type="button"
-              onClick={() => setOpen(!open)}
+              onClick={() => setOpen((prev) => !prev)}
               aria-expanded={open}
               aria-label={messages.menu}
             >
-              {open ? <X /> : <Menu />}
+              {open ? <X size={22} /> : <Menu size={22} />}
             </button>
           </div>
         </div>
-      </nav>
+      </header>
 
-      {/* 1. Hero & primary CTA */}
+      {/* 1. 3D Interactive Hero Stage */}
       {hero && (
-        <section className="hero" id="top">
-          <div className="grid-bg" />
-          <div className="hero-inner">
-            <div className="hero-copy">
-              <div className="eyebrow">
-                <span />
+        <section className="tsg-hero" id="top" data-depth-3d>
+          <div className="tsg-hero-grid" aria-hidden="true" />
+          <div className="tsg-hero-glow is-one" aria-hidden="true" />
+          <div className="tsg-hero-glow is-two" aria-hidden="true" />
+
+          <div className="tsg-shell tsg-hero-inner">
+            <div className="tsg-hero-copy">
+              <div className="tsg-eyebrow-hero">
+                <span className="tsg-eyebrow-line" aria-hidden="true" />
                 {hero.label}
               </div>
               <h1>
@@ -178,21 +365,23 @@ export default function MarketingHome({
                 <br />
                 <span>{hero.accent}</span>
               </h1>
-              <p className="hero-lead">{hero.summary}</p>
-              <div className="actions">
-                <Link className="button primary" href={inquiryHref}>
-                  {hero.ctaLabel} <ArrowRight size={18} />
+              <p className="tsg-hero-lead">{hero.summary}</p>
+              <div className="tsg-hero-actions">
+                <Link className="tsg-btn tsg-btn-yellow" href={inquiryHref}>
+                  {hero.ctaLabel || messages.startProject}
+                  <ArrowRight size={18} />
                 </Link>
-                <a className="button ghost" href="#work">
-                  {messages.seeWork}
+                <a className="tsg-btn tsg-btn-ghost" href="#process">
+                  {staticSite?.hero?.secondary || messages.seeWork}
                 </a>
               </div>
+
               {!!hero.items?.length && (
-                <div className="hero-proof">
+                <div className="tsg-hero-proof">
                   {hero.items.map((item) => {
                     const [title, detail] = item.split("|");
                     return (
-                      <div key={item}>
+                      <div className="tsg-proof-item" key={item}>
                         <strong>{title}</strong>
                         <span>{detail}</span>
                       </div>
@@ -201,70 +390,110 @@ export default function MarketingHome({
                 </div>
               )}
             </div>
-            <div className="hero-art">
-              <div className="orb orb-a" />
-              <div className="orb orb-b" />
-              <div className="mascot-card">
-                <Image
-                  src="/assets/mascot.png"
-                  alt={messages.mascotAlt}
-                  width={560}
-                  height={565}
-                  priority
-                />
-              </div>
+
+            {/* Interactive 3D Floating Mascot Stage */}
+            <div className="tsg-hero-stage" data-depth-3d>
+              <TiltCard3D className="tsg-mascot-stage" maxTilt={11}>
+                <div className="tsg-stage-ring" aria-hidden="true" />
+                <div className="tsg-stage-sheen" aria-hidden="true" />
+
+                <div className="tsg-floating-chip is-top">
+                  <Sparkles size={14} aria-hidden="true" />
+                  <span>{heroChips.top}</span>
+                </div>
+
+                <div className="tsg-mascot-float">
+                  <Image
+                    src="/assets/tsg-mascot.png"
+                    alt={messages.mascotAlt}
+                    width={420}
+                    height={560}
+                    priority
+                    className="tsg-mascot-img"
+                  />
+                </div>
+
+                <div className="tsg-floating-chip is-bottom">
+                  <span className="tsg-chip-dot" aria-hidden="true" />
+                  <span>{heroChips.bottom}</span>
+                </div>
+              </TiltCard3D>
             </div>
           </div>
         </section>
       )}
 
-      {/* 2 & 3. Business Problems We Solve / Statement */}
+      {/* 2. Infinite Brands We Worked With Bar */}
+      <BrandMarquee
+        locale={locale}
+        brands={brands}
+        labels={staticSite?.brandsBar}
+        inquiryHref={inquiryHref}
+      />
+
+      {/* 3. Plain-English Manifesto Band (Signature Beanie Yellow) */}
       {statement && (
-        <section className="statement scroll-reveal" id="about">
-          <div className="section-inner statement-inner">
-            <p className="mini">{statement.label}</p>
+        <section className="tsg-statement" id="about">
+          <div className="tsg-shell tsg-statement-inner" data-reveal>
+            <p className="tsg-eyebrow-dark">{statement.label}</p>
             <h2>
               {statement.title}
               <br />
               <span>{statement.accent}</span>
             </h2>
-            <p>{statement.summary}</p>
+            <p className="tsg-statement-body">{statement.summary}</p>
           </div>
         </section>
       )}
 
-      {/* 4. Services and Capabilities */}
+      {/* 4. What We Build — 3D Tactile Service Cards */}
       {!!servicesList.length && (
-        <section className="services scroll-reveal" id="services">
-          <div className="section-inner">
+        <section className="tsg-section tsg-services" id="services" data-reveal>
+          <div className="tsg-shell">
             {servicesIntro && (
-              <div className="section-head">
+              <div className="tsg-section-head">
                 <div>
-                  <p className="mini">{servicesIntro.label}</p>
+                  <p className="tsg-eyebrow-blue">{servicesIntro.label}</p>
                   <h2>
                     {servicesIntro.title}
                     <br />
                     <span>{servicesIntro.accent}</span>
                   </h2>
                 </div>
-                <p>{servicesIntro.summary}</p>
+                <p className="tsg-section-intro">{servicesIntro.summary}</p>
               </div>
             )}
-            <div className="service-grid">
+
+            <div className="tsg-service-grid" data-depth-3d>
               {servicesList.map((service, index) => {
-                const Icon = serviceIcons[service.iconKey] || Layers3;
+                const Icon = serviceIcons[service.iconKey] || Sparkles;
                 return (
-                  <article className="service-card" key={service.id || index}>
-                    <div className="service-number">{String(index + 1).padStart(2, "0")}</div>
-                    <div className="icon">
-                      <Icon size={23} />
+                  <TiltCard3D
+                    as="article"
+                    className="tsg-service-card"
+                    maxTilt={7}
+                    key={service.id || index}
+                    style={{ "--stagger": `${index * 70}ms` }}
+                  >
+                    <div className="tsg-card-sheen" aria-hidden="true" />
+                    <div className="tsg-service-top">
+                      <div className="tsg-service-icon">
+                        <Icon size={22} />
+                      </div>
+                      <span className="tsg-service-num">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
                     </div>
+                    {service.outcome && (
+                      <span className="tsg-outcome-pill">{service.outcome}</span>
+                    )}
                     <h3>{service.title}</h3>
                     <p>{service.summary}</p>
-                    <Link href={inquiryHref}>
-                      {service.ctaLabel || messages.explore} <ArrowRight size={16} />
+                    <Link className="tsg-card-link" href={inquiryHref}>
+                      {service.ctaLabel || messages.explore}
+                      <ArrowRight size={16} />
                     </Link>
-                  </article>
+                  </TiltCard3D>
                 );
               })}
             </div>
@@ -272,96 +501,117 @@ export default function MarketingHome({
         </section>
       )}
 
-      {/* 5. Development Approach & Delivery Process */}
+      {/* 5. Interactive 3D Process Journey ("What you do" vs "What we handle") */}
       {process && (
-        <section className="process scroll-reveal">
-          <div className="section-inner">
-            <div className="section-head process-head">
+        <section className="tsg-section tsg-process" id="process" data-reveal>
+          <div className="tsg-shell">
+            <div className="tsg-section-head">
               <div>
-                <p className="mini">{process.label}</p>
+                <p className="tsg-eyebrow-blue">{process.label}</p>
                 <h2>
                   {process.title} <span>{process.accent}</span>
                 </h2>
               </div>
-              <p>{process.summary}</p>
+              <p className="tsg-section-intro">{process.summary}</p>
             </div>
-            <div className="steps">
-              {process.items?.map((step, index) => (
-                <div className="step" key={step}>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  <h3>{step}</h3>
-                  {index < process.items.length - 1 && (
-                    <ArrowRight className="step-arrow" size={20} />
-                  )}
-                </div>
-              ))}
-            </div>
+
+            <InteractiveProcess3D
+              locale={locale}
+              steps={process.items}
+              meta={staticSite?.processMeta}
+            />
           </div>
         </section>
       )}
 
-      {/* 6. Dynamic Offers & Future Offerings */}
-      {productsIntro && (
-        <section className="products scroll-reveal" id="products">
-          <div className="section-inner product-banner">
-            <div>
-              <p className="mini">{productsIntro.label}</p>
-              <h2>
-                {productsIntro.title}
-                <br />
-                <span>{productsIntro.accent}</span>
-              </h2>
-              <p>{productsIntro.summary}</p>
-              <Link className="button light" href={inquiryHref}>
-                {productsIntro.ctaLabel} <ArrowRight size={18} />
-              </Link>
-            </div>
-            <div className="product-visual">
-              <Image src="/assets/tsg-seal.png" alt={messages.sealAlt} width={330} height={330} />
-            </div>
-          </div>
-          {!!products.length && (
-            <div className="section-inner public-product-list">
-              {products.map((product) => (
-                <article key={product.id}>
-                  <h3>{product.title}</h3>
-                  <p>{product.summary}</p>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* 7. Selected Projects Showcase */}
+      {/* 6. Selected Projects Showcase (only rendered when published projects exist) */}
       <PublicProjects
         locale={locale}
         messages={projectMessages}
         initialProjects={initialProjects}
       />
 
-      {/* 8. Differentiators & Working Principles */}
+      {/* 7. Product Innovation 3D Seal Showcase */}
+      {productsIntro && (
+        <section className="tsg-products" id="products" data-reveal data-depth-3d>
+          <div className="tsg-shell">
+            <div className="tsg-product-banner">
+              <div className="tsg-product-copy">
+                <p className="tsg-eyebrow-yellow">{productsIntro.label}</p>
+                <h2>
+                  {productsIntro.title}
+                  <br />
+                  <span>{productsIntro.accent}</span>
+                </h2>
+                <p>{productsIntro.summary}</p>
+                <Link className="tsg-btn tsg-btn-white" href={inquiryHref}>
+                  {productsIntro.ctaLabel}
+                  <ArrowRight size={18} />
+                </Link>
+              </div>
+
+              <div className="tsg-product-visual">
+                <span className="tsg-seal-pill is-a" aria-hidden="true">
+                  {staticSite?.products?.build || "BUILD"}
+                </span>
+                <div className="tsg-seal-3d">
+                  <Image
+                    src="/assets/tsg-seal.png"
+                    alt={messages.sealAlt}
+                    width={310}
+                    height={310}
+                    className="tsg-seal-img"
+                  />
+                </div>
+                <span className="tsg-seal-pill is-b" aria-hidden="true">
+                  {staticSite?.products?.innovate || "INNOVATE"}
+                </span>
+              </div>
+            </div>
+
+            {!!products.length && (
+              <div className="tsg-product-grid">
+                {products.map((product) => (
+                  <TiltCard3D as="article" className="tsg-product-card" key={product.id}>
+                    <h3>{product.title}</h3>
+                    <p>{product.summary}</p>
+                  </TiltCard3D>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* 8. Why The Software Guys — Electric Blue Split Section */}
       {why && (
-        <section className="why scroll-reveal" id="why">
-          <div className="section-inner why-grid">
-            <div>
-              <p className="mini">{why.label}</p>
+        <section className="tsg-why" id="why">
+          <div className="tsg-why-grid-bg" aria-hidden="true" />
+          <div className="tsg-shell tsg-why-inner" data-reveal>
+            <div className="tsg-why-copy">
+              <p className="tsg-eyebrow-yellow">{why.label}</p>
               <h2>
                 {why.title}
                 <br />
                 <span>{why.accent}</span>
               </h2>
-              <p className="body-copy">{why.summary}</p>
-              <Link className="text-link" href={inquiryHref}>
-                {why.ctaLabel} <ArrowRight size={18} />
+              <p className="tsg-why-lead">{why.summary}</p>
+              <Link className="tsg-btn tsg-btn-yellow" href={inquiryHref}>
+                {why.ctaLabel}
+                <ArrowRight size={18} />
               </Link>
             </div>
-            <div className="reasons">
+
+            <div className="tsg-reasons-list">
               {why.items?.map((reason, index) => (
-                <div className="reason" key={reason}>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
+                <div className="tsg-reason-row" key={reason}>
+                  <span className="tsg-reason-num">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
                   <p>{reason}</p>
-                  <Check size={18} />
+                  <span className="tsg-reason-check" aria-hidden="true">
+                    <Check size={16} />
+                  </span>
                 </div>
               ))}
             </div>
@@ -369,26 +619,33 @@ export default function MarketingHome({
         </section>
       )}
 
-      {/* 9. Frequently Asked Questions (FAQ) */}
+      {/* 9. Straight Answers FAQ */}
       {faq && (
-        <section className="faq-section scroll-reveal" id="faq">
-          <div className="section-inner faq-grid">
-            <div>
-              <p className="mini">{faq.label}</p>
+        <section className="tsg-section tsg-faq" id="faq" data-reveal>
+          <div className="tsg-shell tsg-faq-grid">
+            <div className="tsg-faq-intro">
+              <p className="tsg-eyebrow-blue">{faq.label}</p>
               <h2>
                 {faq.title}
                 <br />
                 <span>{faq.accent}</span>
               </h2>
             </div>
-            <div className="faq-list">
+
+            <div className="tsg-faq-list">
               {faq.items?.map((item, idx) => (
-                <details className="faq-item" key={idx}>
-                  <summary className="faq-summary">
+                <details
+                  className="tsg-faq-item"
+                  key={item.q || idx}
+                  open={idx === 0}
+                >
+                  <summary className="tsg-faq-summary">
                     <span>{item.q}</span>
-                    <span className="faq-icon" aria-hidden="true">+</span>
+                    <span className="tsg-faq-plus" aria-hidden="true">
+                      +
+                    </span>
                   </summary>
-                  <p className="faq-answer">{item.a}</p>
+                  <p className="tsg-faq-answer">{item.a}</p>
                 </details>
               ))}
             </div>
@@ -396,29 +653,48 @@ export default function MarketingHome({
         </section>
       )}
 
-      {/* 10. Contact CTA & Footer */}
+      {/* 10. Tactile Contact CTA Box with Mascot Cameo */}
       {contact && (
-        <section className="contact scroll-reveal" id="contact">
-          <div className="section-inner contact-box">
-            <div>
-              <p className="mini">{contact.label}</p>
-              <h2>
-                {contact.title}
-                <br />
-                <span>{contact.accent}</span>
-              </h2>
-            </div>
-            <div>
-              <p>{contact.summary}</p>
-              <Link className="button primary" href={inquiryHref}>
-                {contact.ctaLabel} <ArrowRight size={18} />
-              </Link>
+        <section className="tsg-contact" id="contact" data-reveal data-depth-3d>
+          <div className="tsg-shell">
+            <div className="tsg-contact-box">
+              <div className="tsg-contact-glow" aria-hidden="true" />
+              <div className="tsg-contact-left">
+                <p className="tsg-eyebrow-yellow">{contact.label}</p>
+                <h2>
+                  {contact.title}
+                  <br />
+                  <span>{contact.accent}</span>
+                </h2>
+              </div>
+              <div className="tsg-contact-right">
+                <p>{contact.summary}</p>
+                <div className="tsg-contact-action-row">
+                  <Link className="tsg-btn tsg-btn-yellow" href={inquiryHref}>
+                    {contact.ctaLabel}
+                    <ArrowRight size={18} />
+                  </Link>
+                  <div className="tsg-contact-mascot" aria-hidden="true">
+                    <Image
+                      src="/assets/tsg-mascot.png"
+                      alt=""
+                      width={78}
+                      height={104}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
       )}
 
-      <Footer locale={locale} footer={footer} navigation={navigation} messages={messages} />
+      <Footer
+        locale={locale}
+        footer={footer}
+        navigation={navigation}
+        messages={messages}
+      />
     </main>
   );
 }

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ApiError } from "../identity/identity.errors.js";
 import { createAuthenticationMiddleware, requestContext } from "../identity/identity.middleware.js";
 
-const localeSchema = z.object({ locale: z.enum(["ar", "en"]).default("ar") });
+const localeSchema = z.object({ locale: z.enum(["ar", "en"]).default("en") });
 const idSchema = z.object({ contentId: z.uuid() });
 const keySchema = z.object({ key: z.string().min(2).max(120) });
 const translationSchema = z.object({
