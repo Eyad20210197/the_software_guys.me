@@ -1,31 +1,21 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  Building2,
-  GraduationCap,
-  HeartPulse,
-  Package,
-  ShoppingBag,
-  Sparkles,
-  Truck,
-  UtensilsCrossed,
-  Wrench,
-} from "lucide-react";
-import { INDUSTRY_SHOWCASE } from "../../config/brands.js";
+import { ArrowUpRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { apiRequest } from "../../lib/api-client.js";
 
-const industryIcons = {
-  retail: ShoppingBag,
-  clinics: HeartPulse,
-  restaurants: UtensilsCrossed,
-  education: GraduationCap,
-  "real-estate": Building2,
-  logistics: Truck,
-  services: Wrench,
-  b2b: Package,
-};
+function normalizeBrand(item) {
+  const href = item.href || "";
+  return {
+    id: item.id || item.name,
+    name: item.name,
+    logo: item.logo || "",
+    industry: item.industry || "",
+    href: href || null,
+    external: Boolean(href && /^https?:\/\//i.test(href)),
+  };
+}
 
 function BrandCard({ item, dir }) {
   const initials = item.name
@@ -38,13 +28,11 @@ function BrandCard({ item, dir }) {
     <>
       {item.logo ? (
         <span className="tsg-marquee-logo-box">
-          <Image
+          <img
             src={item.logo}
             alt={item.name}
-            width={120}
-            height={44}
             className="tsg-marquee-logo-img"
-            unoptimized={item.logo.endsWith(".svg")}
+            loading="lazy"
           />
         </span>
       ) : (
@@ -56,7 +44,13 @@ function BrandCard({ item, dir }) {
         <strong>{item.name}</strong>
         {item.industry && <small>{item.industry}</small>}
       </span>
-      {item.href && <ArrowUpRight className="tsg-marquee-link-icon" size={16} aria-hidden="true" />}
+      {item.href && (
+        <ArrowUpRight
+          className="tsg-marquee-link-icon"
+          size={16}
+          aria-hidden="true"
+        />
+      )}
     </>
   );
 
@@ -75,60 +69,63 @@ function BrandCard({ item, dir }) {
   }
   if (item.href) {
     return (
-      <Link href={item.href} dir={dir} className="tsg-marquee-pill is-brand is-clickable">
+      <Link
+        href={item.href}
+        dir={dir}
+        className="tsg-marquee-pill is-brand is-clickable"
+      >
         {inner}
       </Link>
     );
   }
-  return <div dir={dir} className="tsg-marquee-pill is-brand">{inner}</div>;
-}
-
-function IndustryCard({ item, dir }) {
-  const Icon = industryIcons[item.id] || Sparkles;
   return (
-    <div dir={dir} className="tsg-marquee-pill is-industry">
-      <span className="tsg-marquee-icon" aria-hidden="true">
-        <Icon size={18} />
-      </span>
-      <span className="tsg-marquee-copy">
-        <strong>{item.name}</strong>
-        <small>{item.tag}</small>
-      </span>
+    <div dir={dir} className="tsg-marquee-pill is-brand">
+      {inner}
     </div>
   );
 }
 
 export default function BrandMarquee({
   locale = "en",
-  brands = [],
+  brands: initialBrands = [],
   labels = {},
   inquiryHref = "/en/start-project",
 }) {
+  const [brands, setBrands] = useState(() =>
+    (initialBrands || []).map(normalizeBrand),
+  );
+
+  useEffect(() => {
+    apiRequest("/brands")
+      .then((data) => {
+        const live = (data?.brands || []).map(normalizeBrand);
+        if (live.length > 0 || initialBrands.length === 0) {
+          setBrands(live);
+        }
+      })
+      .catch(() => {});
+  }, [initialBrands.length]);
+
+  if (!brands.length) return null;
+
   const isAr = locale === "ar";
-  const hasRealBrands = brands.length > 0;
   const cardDir = isAr ? "rtl" : "ltr";
-  const eyebrow = hasRealBrands
-    ? labels.brandsEyebrow ||
-      (isAr ? "علامات وشركات اشتغلنا معاها" : "Brands we've worked with")
-    : labels.industriesEyebrow ||
-      (isAr ? "حلول عملية لقطاعات الأعمال في مصر والمنطقة" : "Built for businesses across Egypt & MENA");
+  const eyebrow =
+    labels.brandsEyebrow ||
+    (isAr ? "علامات وشركات اشتغلنا معاها" : "Brands we've worked with");
   const nextCta = labels.nextCta || (isAr ? "ابدأ مشروعك" : "Start a Project");
 
-  // Repeat short lists so the infinite strip always fills ultra-wide screens smoothly
-  const baseList = hasRealBrands
-    ? brands
-    : INDUSTRY_SHOWCASE[locale] || INDUSTRY_SHOWCASE.en;
-  const repeatCount = baseList.length < 4 ? 3 : baseList.length < 7 ? 2 : 1;
+  // Repeat short lists so the infinite marquee stays smooth and gap-free on wide screens
+  const repeatCount = Math.max(2, Math.ceil(10 / brands.length));
   const trackItems = Array.from({ length: repeatCount }, (_, rep) =>
-    baseList.map((item, idx) => ({ ...item, _trackKey: `${item.id || idx}-${rep}` })),
+    brands.map((item, idx) => ({
+      ...item,
+      _trackKey: `${item.id || idx}-${rep}`,
+    })),
   ).flat();
 
   return (
-    <section
-      className="tsg-brands-band"
-      aria-label={eyebrow}
-      data-depth-3d
-    >
+    <section className="tsg-brands-band" aria-label={eyebrow} data-depth-3d>
       <div className="tsg-shell tsg-brands-head">
         <div className="tsg-brands-label">
           <span className="tsg-pulse-dot" aria-hidden="true" />
@@ -140,26 +137,21 @@ export default function BrandMarquee({
         </Link>
       </div>
 
-      {/* Infinite seamless marquee — LTR track ensures predictable smooth scroll in both EN and AR */}
       <div className="tsg-marquee-viewport" dir="ltr">
         <div className="tsg-marquee-track">
           <div className="tsg-marquee-group">
-            {trackItems.map((item) =>
-              hasRealBrands ? (
-                <BrandCard key={item._trackKey} item={item} dir={cardDir} />
-              ) : (
-                <IndustryCard key={item._trackKey} item={item} dir={cardDir} />
-              ),
-            )}
+            {trackItems.map((item) => (
+              <BrandCard key={item._trackKey} item={item} dir={cardDir} />
+            ))}
           </div>
           <div className="tsg-marquee-group" aria-hidden="true">
-            {trackItems.map((item) =>
-              hasRealBrands ? (
-                <BrandCard key={`dup-${item._trackKey}`} item={item} dir={cardDir} />
-              ) : (
-                <IndustryCard key={`dup-${item._trackKey}`} item={item} dir={cardDir} />
-              ),
-            )}
+            {trackItems.map((item) => (
+              <BrandCard
+                key={`dup-${item._trackKey}`}
+                item={item}
+                dir={cardDir}
+              />
+            ))}
           </div>
         </div>
       </div>

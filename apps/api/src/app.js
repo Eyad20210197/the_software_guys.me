@@ -9,6 +9,7 @@ export function createApp({
   checkDatabase,
   identityRouter,
   projectsRouter,
+  brandsRouter,
   inquiriesRouter,
   salesRouter,
   contentRouter,
@@ -80,6 +81,7 @@ export function createApp({
   }
   if (identityRouter) app.use("/api/v1", identityRouter);
   if (projectsRouter) app.use("/api/v1", projectsRouter);
+  if (brandsRouter) app.use("/api/v1", brandsRouter);
   if (inquiriesRouter) app.use("/api/v1", inquiriesRouter);
   if (salesRouter) app.use("/api/v1", salesRouter);
   if (contentRouter) app.use("/api/v1", contentRouter);

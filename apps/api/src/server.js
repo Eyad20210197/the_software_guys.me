@@ -12,6 +12,10 @@ import { createProjectsService } from "./features/projects/projects.service.js";
 import { createProjectsRouter } from "./features/projects/projects.routes.js";
 import { createLocalProjectStorage } from "./features/projects/local-project-storage.js";
 import { createImageKitProjectStorage } from "./features/projects/imagekit-project-storage.js";
+import { initializeBrandModels } from "./features/brands/brands.models.js";
+import { createBrandsRepository } from "./features/brands/brands.repository.js";
+import { createBrandsService } from "./features/brands/brands.service.js";
+import { createBrandsRouter } from "./features/brands/brands.routes.js";
 import { initializeInquiryModels } from "./features/inquiries/inquiries.models.js";
 import { createInquiriesRepository } from "./features/inquiries/inquiries.repository.js";
 import { createInquiriesService } from "./features/inquiries/inquiries.service.js";
@@ -68,6 +72,16 @@ const projectsService = createProjectsService(
 const projectsRouter = createProjectsRouter(projectsService, identityService, {
   cookieName: config.SESSION_COOKIE_NAME,
 });
+const brandModels = initializeBrandModels(database, models);
+const brandsRepository = createBrandsRepository(database, brandModels);
+const brandsService = createBrandsService(
+  brandsRepository,
+  identityService,
+  projectStorage,
+);
+const brandsRouter = createBrandsRouter(brandsService, identityService, {
+  cookieName: config.SESSION_COOKIE_NAME,
+});
 const inquiryModels = initializeInquiryModels(database, projectModels);
 const inquiriesRepository = createInquiriesRepository(database, inquiryModels);
 const inquiriesService = createInquiriesService(
@@ -116,6 +130,7 @@ const app = createApp({
   checkDatabase: () => database.authenticate(),
   identityRouter,
   projectsRouter,
+  brandsRouter,
   inquiriesRouter,
   salesRouter,
   contentRouter,

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Award,
   BriefcaseBusiness,
   BarChart3,
   FileText,
@@ -19,7 +20,7 @@ import { apiRequest } from "../../lib/api-client.js";
 import TeamManagement from "./TeamManagement.jsx";
 import ProjectsManagement from "./ProjectsManagement.jsx";
 import SalesWorkspace from "./SalesWorkspace.jsx";
-import ContentManagement from "./ContentManagement.jsx";
+import BrandsManagement from "./BrandsManagement.jsx";
 import DashboardOverview from "./DashboardOverview.jsx";
 import ReportingWorkspace from "./ReportingWorkspace.jsx";
 
@@ -27,22 +28,22 @@ const navigation = {
   "platform-admin": [
     "overview",
     "projects",
+    "brands",
     "inquiries",
     "sales",
-    "content",
     "users",
     "reports",
   ],
-  "marketing-manager": ["overview", "projects", "content", "reports"],
+  "marketing-manager": ["overview", "projects", "brands", "reports"],
   "sales-manager": ["overview", "inquiries", "sales", "reports"],
   "sales-employee": ["overview", "inquiries", "sales", "reports"],
 };
 const icons = {
   overview: LayoutDashboard,
   projects: FolderKanban,
+  brands: Award,
   inquiries: FileText,
   sales: BriefcaseBusiness,
-  content: FileText,
   users: Users,
   reports: BarChart3,
 };
@@ -215,6 +216,9 @@ export default function DashboardShell({ locale, dictionary }) {
         {activeSection === "projects" && (
           <ProjectsManagement locale={locale} dictionary={dictionary} />
         )}
+        {activeSection === "brands" && (
+          <BrandsManagement dictionary={dictionary} />
+        )}
         {["inquiries", "sales"].includes(activeSection) && (
           <SalesWorkspace
             key={activeSection}
@@ -226,9 +230,6 @@ export default function DashboardShell({ locale, dictionary }) {
         )}
         {activeSection === "users" && (
           <TeamManagement locale={locale} dictionary={dictionary} />
-        )}
-        {activeSection === "content" && (
-          <ContentManagement text={dictionary.content} />
         )}
         {activeSection === "reports" && (
           <ReportingWorkspace text={dictionary.reporting} />

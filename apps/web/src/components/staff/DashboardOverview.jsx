@@ -2,6 +2,7 @@
 
 import {
   ArrowRight,
+  Award,
   BarChart3,
   BriefcaseBusiness,
   FileText,
@@ -15,9 +16,9 @@ import { apiRequest } from "../../lib/api-client.js";
 
 const actionIcons = {
   projects: FolderKanban,
+  brands: Award,
   inquiries: FileText,
   sales: BriefcaseBusiness,
-  content: FileText,
   users: Users,
   reports: BarChart3,
 };
@@ -52,7 +53,7 @@ export default function DashboardOverview({
 
     if (managesContent) {
       requests.projects = apiRequest("/staff/projects");
-      requests.content = apiRequest("/staff/content");
+      requests.brands = apiRequest("/staff/brands");
     }
     if (managesSales) {
       requests.inquiries = apiRequest(
@@ -88,7 +89,7 @@ export default function DashboardOverview({
   const metrics = useMemo(() => {
     const values = [];
     const projects = data.projects?.projects || [];
-    const content = data.content?.items || [];
+    const brands = data.brands?.brands || [];
     const deals = data.deals?.deals || [];
 
     if (managesContent) {
@@ -99,11 +100,10 @@ export default function DashboardOverview({
           value: projects.filter((item) => item.publicationStatus === "published")
             .length,
         },
-        { label: text.metrics.contentEntries, value: content.length },
+        { label: text.metrics.totalBrands, value: brands.length },
         {
-          label: text.metrics.publishedContent,
-          value: content.filter((item) => item.publicationStatus === "published")
-            .length,
+          label: text.metrics.liveBrands,
+          value: brands.filter((item) => item.isPublished).length,
         },
       );
     }
@@ -148,13 +148,19 @@ export default function DashboardOverview({
       })),
     });
     analyses.push({
-      title: text.contentActivity,
-      items: publicationStates.map((state) => ({
-        label: dictionary.content.statuses[state],
-        value: (data.content?.items || []).filter(
-          (item) => item.publicationStatus === state,
-        ).length,
-      })),
+      title: text.brandsActivity,
+      items: [
+        {
+          label: dictionary.brands.live,
+          value: (data.brands?.brands || []).filter((item) => item.isPublished)
+            .length,
+        },
+        {
+          label: dictionary.brands.hidden,
+          value: (data.brands?.brands || []).filter((item) => !item.isPublished)
+            .length,
+        },
+      ],
     });
   }
   if (managesSales) {

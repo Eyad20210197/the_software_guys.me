@@ -7,17 +7,24 @@ const imageExtensions = {
   "image/png": ".png",
   "image/webp": ".webp",
 };
+const logoExtensions = {
+  ...imageExtensions,
+  "image/svg+xml": ".svg",
+};
 const videoExtensions = {
   "video/mp4": ".mp4",
   "video/webm": ".webm",
   "video/quicktime": ".mov",
 };
-const allExtensions = { ...imageExtensions, ...videoExtensions };
+const allExtensions = { ...logoExtensions, ...videoExtensions };
 
 export function createLocalProjectStorage({ rootDirectory, publicApiUrl }) {
   return {
     accepts(mimeType) {
       return Object.hasOwn(imageExtensions, mimeType);
+    },
+    acceptsLogo(mimeType) {
+      return Object.hasOwn(logoExtensions, mimeType);
     },
     acceptsVideo(mimeType) {
       return Object.hasOwn(videoExtensions, mimeType);

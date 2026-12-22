@@ -24,7 +24,11 @@ function discoverBrandLogos() {
   try {
     return fs
       .readdirSync(directory, { withFileTypes: true })
-      .filter((entry) => entry.isFile() && IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase()))
+      .filter(
+        (entry) =>
+          entry.isFile() &&
+          IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase()),
+      )
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((entry) => ({
         name: humanizeFilename(entry.name),
@@ -35,12 +39,29 @@ function discoverBrandLogos() {
   }
 }
 
-export function resolveBrandMarqueeItems({ locale = "en", projects = [] } = {}) {
+export function resolveBrandMarqueeItems({ apiBrands = [] } = {}) {
   const items = [];
   const seenNames = new Set();
   const seenLogos = new Set();
 
-  // 1. Explicit brands from apps/web/src/config/brands.js
+  // 1. Live brands managed in Staff Dashboard (PostgreSQL + ImageKit)
+  for (const brand of apiBrands || []) {
+    if (!brand?.name) continue;
+    const key = brand.name.trim().toLowerCase();
+    if (seenNames.has(key)) continue;
+    seenNames.add(key);
+    if (brand.logo) seenLogos.add(brand.logo.toLowerCase());
+    items.push({
+      id: brand.id || `api-${key}`,
+      name: brand.name.trim(),
+      logo: brand.logo || "",
+      industry: brand.industry || "",
+      href: brand.href || null,
+      external: Boolean(brand.href && /^https?:\/\//i.test(brand.href)),
+    });
+  }
+
+  // 2. Optional code-configured brands in apps/web/src/config/brands.js
   for (const brand of CLIENT_BRANDS) {
     if (!brand?.name) continue;
     const key = brand.name.trim().toLowerCase();
@@ -50,14 +71,14 @@ export function resolveBrandMarqueeItems({ locale = "en", projects = [] } = {}) 
     items.push({
       id: `brand-${key}`,
       name: brand.name.trim(),
-      logo: brand.logo || null,
+      logo: brand.logo || "",
       industry: brand.industry || "",
       href: brand.href || null,
       external: Boolean(brand.href && /^https?:\/\//i.test(brand.href)),
     });
   }
 
-  // 2. Auto-discovered logo images dropped into public/assets/brands/
+  // 3. Optional logo images placed in public/assets/brands/
   for (const discovered of discoverBrandLogos()) {
     const logoKey = discovered.logo.toLowerCase();
     const nameKey = discovered.name.toLowerCase();
@@ -70,23 +91,6 @@ export function resolveBrandMarqueeItems({ locale = "en", projects = [] } = {}) 
       logo: discovered.logo,
       industry: "",
       href: null,
-      external: false,
-    });
-  }
-
-  // 3. Published projects returned from the API (prefers explicit clientName when provided)
-  for (const project of projects || []) {
-    const displayName = (project?.clientName || project?.title || "").trim();
-    if (!displayName) continue;
-    const key = displayName.toLowerCase();
-    if (seenNames.has(key)) continue;
-    seenNames.add(key);
-    items.push({
-      id: `project-${project.id || project.slug}`,
-      name: displayName,
-      logo: null,
-      industry: project.clientIndustry || project.services?.[0] || "",
-      href: project.slug ? `/${locale}/work/${project.slug}` : null,
       external: false,
     });
   }

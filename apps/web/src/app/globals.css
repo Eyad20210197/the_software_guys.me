@@ -152,12 +152,167 @@
   }
 }
 /* Staff identity and workspace */
+.brands-manager,
 .projects-manager {
   background: #fff;
   border: 1px solid #ddd;
   border-radius: 22px;
   padding: 28px;
   margin-bottom: 24px;
+}
+.brands-manager .manager-heading > div:first-child {
+  display: block;
+}
+.brands-intro {
+  margin: 8px 0 0;
+  color: #667085;
+  font-size: 14px;
+  max-width: 620px;
+}
+.brand-form {
+  margin: 22px 0;
+  padding: 20px;
+  background: #f7f8fc;
+  border: 1px solid #e4e8f3;
+  border-radius: 16px;
+}
+.brand-form h3 {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+.brand-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+.brand-form label {
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.brand-form input:not([type="checkbox"]) {
+  width: 100%;
+  border: 1px solid #d7dcea;
+  border-radius: 10px;
+  padding: 11px;
+  background: #fff;
+  font: inherit;
+}
+.brand-form-footer {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.brand-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brand-form button,
+.brand-admin-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #d7dcea;
+  background: #fff;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.brand-form .manager-primary {
+  background: #0b5cff;
+  color: #fff;
+  border-color: #0b5cff;
+}
+.brand-admin-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.brand-admin-row {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid #e4e8f3;
+  border-radius: 16px;
+  background: #fff;
+}
+.brand-logo-thumb {
+  width: 76px;
+  height: 52px;
+  border-radius: 12px;
+  background: #f4f7ff;
+  border: 1px solid #e4e8f3;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  overflow: hidden;
+  font-family: "Space Grotesk", sans-serif;
+  font-weight: 800;
+  color: #0b5cff;
+}
+.brand-logo-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.brand-admin-info {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.brand-admin-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brand-admin-info small {
+  color: #667085;
+  font-size: 13px;
+}
+.brand-admin-info code {
+  font-size: 11px;
+  color: #0b5cff;
+  overflow-wrap: anywhere;
+}
+.brand-admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.brand-delete-btn {
+  color: #a91b2b;
+  border-color: #ffd3d7 !important;
+}
+@media (max-width: 760px) {
+  .brand-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .brand-admin-row {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .brand-admin-actions {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .brands-manager {
+    padding: 18px;
+    border-radius: 17px;
+  }
 }
 .manager-heading,
 .manager-heading > div,
