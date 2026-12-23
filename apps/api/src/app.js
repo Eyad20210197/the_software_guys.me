@@ -14,6 +14,7 @@ export function createApp({
   salesRouter,
   contentRouter,
   reportingRouter,
+  notificationsRouter,
   uploadsDirectory,
   serveLocalUploads = true,
   trustProxyHops = 0,
@@ -86,6 +87,7 @@ export function createApp({
   if (salesRouter) app.use("/api/v1", salesRouter);
   if (contentRouter) app.use("/api/v1", contentRouter);
   if (reportingRouter) app.use("/api/v1", reportingRouter);
+  if (notificationsRouter) app.use("/api/v1", notificationsRouter);
   app.use((request, response) =>
     response
       .status(404)

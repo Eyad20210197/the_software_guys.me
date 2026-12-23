@@ -110,11 +110,19 @@ function setup(options = {}) {
       audits.push({ actor, event });
     },
   };
+  const notifications = [];
+  const notificationsService = {
+    async notifyNewInquiry(inquiry) {
+      notifications.push(inquiry);
+    },
+  };
   const service = createInquiriesService(repository, projects, identity, {
     hashSecret: "test-inquiry-hash-secret-at-least-32-characters",
     now: options.now || advancingNow,
+    notificationsService: options.notificationsService ?? notificationsService,
+    logger: { error() {} },
   });
-  return { service, repository, audits };
+  return { service, repository, audits, notifications };
 }
 
 async function newDraft(service, overrides = {}, context = {}) {
@@ -225,4 +233,22 @@ test("only administrators and sales managers can view the inquiry inbox", async 
       (error) => error.code === "FORBIDDEN",
     );
   }
+});
+
+test("new inquiry submission dispatches a push notification and skips spam submissions", async () => {
+  const { service, notifications } = setup();
+  const realDraft = await newDraft(service);
+  const submitted = await service.submit(realDraft.draft.id, realDraft.token, {
+    answers: validAnswers,
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(notifications.length, 1);
+  assert.equal(notifications[0].id, submitted.id);
+
+  const spamDraft = await newDraft(service);
+  await service.submit(spamDraft.draft.id, spamDraft.token, {
+    answers: { ...validAnswers, website: "https://bot.invalid" },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(notifications.length, 1);
 });

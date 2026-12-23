@@ -32,6 +32,11 @@ import { initializeReportingModels } from "./features/reporting/reporting.models
 import { createReportingRepository } from "./features/reporting/reporting.repository.js";
 import { createReportingService } from "./features/reporting/reporting.service.js";
 import { createReportingRouter } from "./features/reporting/reporting.routes.js";
+import { initializeNotificationModels } from "./features/notifications/notifications.models.js";
+import { createNotificationsRepository } from "./features/notifications/notifications.repository.js";
+import { createNotificationsService } from "./features/notifications/notifications.service.js";
+import { createNotificationsRouter } from "./features/notifications/notifications.routes.js";
+import { startFollowUpReminderScheduler } from "./features/notifications/follow-up-reminder-scheduler.js";
 const config = readEnv();
 const database = createDatabase(config);
 try {
@@ -82,6 +87,24 @@ const brandsService = createBrandsService(
 const brandsRouter = createBrandsRouter(brandsService, identityService, {
   cookieName: config.SESSION_COOKIE_NAME,
 });
+const notificationModels = initializeNotificationModels(database, models);
+const notificationsRepository = createNotificationsRepository(database, {
+  ...models,
+  ...notificationModels,
+});
+const notificationsService = createNotificationsService(
+  notificationsRepository,
+  {
+    vapidPublicKey: config.VAPID_PUBLIC_KEY,
+    vapidPrivateKey: config.VAPID_PRIVATE_KEY,
+    vapidSubject: config.VAPID_SUBJECT,
+  },
+);
+const notificationsRouter = createNotificationsRouter(
+  notificationsService,
+  identityService,
+  { cookieName: config.SESSION_COOKIE_NAME },
+);
 const inquiryModels = initializeInquiryModels(database, projectModels);
 const inquiriesRepository = createInquiriesRepository(database, inquiryModels);
 const inquiriesService = createInquiriesService(
@@ -91,6 +114,7 @@ const inquiriesService = createInquiriesService(
   {
     hashSecret: config.INQUIRY_HASH_SECRET,
     draftTtlDays: config.INQUIRY_DRAFT_TTL_DAYS,
+    notificationsService,
   },
 );
 const inquiriesRouter = createInquiriesRouter(
@@ -107,7 +131,9 @@ const salesRepository = createSalesRepository(database, {
   ...inquiryModels,
   ...salesModels,
 });
-const salesService = createSalesService(salesRepository, identityService);
+const salesService = createSalesService(salesRepository, identityService, {
+  notificationsService,
+});
 const salesRouter = createSalesRouter(salesService, identityService, {
   cookieName: config.SESSION_COOKIE_NAME,
 });
@@ -135,11 +161,19 @@ const app = createApp({
   salesRouter,
   contentRouter,
   reportingRouter,
+  notificationsRouter,
   uploadsDirectory,
   serveLocalUploads: config.STORAGE_PROVIDER === "local",
   trustProxyHops: config.TRUST_PROXY_HOPS,
   requestLogging: config.NODE_ENV === "production",
 });
+const reminderScheduler = notificationsService.isEnabled()
+  ? startFollowUpReminderScheduler({
+      salesService,
+      intervalSeconds: config.FOLLOW_UP_REMINDER_INTERVAL_SECONDS,
+      leadMinutes: config.FOLLOW_UP_REMINDER_LEAD_MINUTES,
+    })
+  : { stop() {} };
 const server = app.listen(config.PORT, "0.0.0.0", () =>
   console.info("API listening on port " + config.PORT),
 );
@@ -147,6 +181,7 @@ let stopping = false;
 function shutdown() {
   if (stopping) return;
   stopping = true;
+  reminderScheduler.stop();
   const timeout = setTimeout(() => process.exit(1), 10000);
   timeout.unref();
   server.close(async () => {

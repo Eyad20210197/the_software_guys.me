@@ -167,6 +167,23 @@ function memoryRepository() {
     async listDeals() {
       return state.deals;
     },
+    async claimDueFollowUpReminders({ dueBefore, dueAfter, claimedAt }) {
+      const due = state.followUps.filter(
+        (item) =>
+          item.status === "pending" &&
+          !item.reminderSentAt &&
+          new Date(item.dueAt) <= dueBefore &&
+          new Date(item.dueAt) >= dueAfter,
+      );
+      for (const item of due) item.reminderSentAt = claimedAt;
+      return due.map((item) => ({
+        id: item.id,
+        inquiryId: item.inquiryId,
+        ownerId: item.ownerId,
+        kind: item.kind,
+        dueAt: item.dueAt,
+      }));
+    },
   };
 }
 
@@ -182,17 +199,32 @@ const admin = {
   role: "platform-admin",
 };
 
-function setup() {
+function setup(options = {}) {
   const repository = memoryRepository();
   const identity = {
     async recordAudit(actor, event) {
       repository.state.audits.push({ actor, event });
     },
   };
+  const pushEvents = [];
+  const notificationsService = options.notificationsService ?? {
+    isEnabled: () => true,
+    async notifyInquiryAssigned(payload) {
+      pushEvents.push({ type: "assigned", ...payload });
+      return { delivered: 1 };
+    },
+    async notifyFollowUpReminder(followUp) {
+      pushEvents.push({ type: "follow-up", followUp });
+      return { delivered: 1 };
+    },
+  };
   return {
     repository,
+    pushEvents,
     service: createSalesService(repository, identity, {
-      now: () => new Date("2026-09-06T12:00:00Z"),
+      now: options.now || (() => new Date("2026-09-06T12:00:00Z")),
+      notificationsService,
+      logger: { error() {} },
     }),
   };
 }
@@ -320,4 +352,39 @@ test("marketing roles cannot access private sales records", async () => {
     () => service.listDeals(marketing, {}),
     (error) => error.code === "FORBIDDEN",
   );
+});
+
+test("assignment and due follow-up reminders trigger push notifications without duplicating", async () => {
+  const { repository, service, pushEvents } = setup();
+  const inquiry = repository.state.inquiries[0];
+  const employee = repository.state.users[0];
+
+  await service.assign(manager, inquiry.id, employee.id);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(pushEvents.length, 1);
+  assert.equal(pushEvents[0].type, "assigned");
+  assert.equal(pushEvents[0].assigneeId, employee.id);
+
+  await service.createFollowUp(employee, inquiry.id, {
+    kind: "whatsapp",
+    notes: "Confirm scope",
+    dueAt: new Date("2026-09-06T12:10:00Z"),
+  });
+  await service.createFollowUp(employee, inquiry.id, {
+    kind: "call",
+    notes: "Later follow-up",
+    dueAt: new Date("2026-09-07T12:00:00Z"),
+  });
+
+  const firstPass = await service.dispatchDueFollowUpReminders({
+    leadMinutes: 15,
+  });
+  assert.deepEqual(firstPass, { claimed: 1, delivered: 1 });
+  assert.equal(pushEvents.length, 2);
+  assert.equal(pushEvents[1].type, "follow-up");
+
+  const secondPass = await service.dispatchDueFollowUpReminders({
+    leadMinutes: 15,
+  });
+  assert.deepEqual(secondPass, { claimed: 0, delivered: 0 });
 });

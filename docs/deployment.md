@@ -38,6 +38,29 @@ internal port `4000`, and enable HTTPS. Set the DNS A/AAAA record to the VPS as 
 privacy hashes receive the visitor address. If another CDN/proxy is added, measure the trusted hop
 chain before changing it; never configure unrestricted proxy trust.
 
+### Web Push notifications (VAPID)
+
+Push notifications for `platform-admin`, `sales-manager`, and `sales-employee` run natively over
+Web Push (VAPID) with zero third-party SaaS fees. Generate one permanent key pair locally:
+
+```sh
+npx web-push generate-vapid-keys
+```
+
+Set these values in Coolify (never put `VAPID_PRIVATE_KEY` in Vercel or any `NEXT_PUBLIC_*` var):
+
+```text
+VAPID_PUBLIC_KEY=<generated public key>
+VAPID_PRIVATE_KEY=<generated private key>
+VAPID_SUBJECT=mailto:ops@thesoftwareguys.tech
+FOLLOW_UP_REMINDER_INTERVAL_SECONDS=60
+FOLLOW_UP_REMINDER_LEAD_MINUTES=15
+```
+
+Keep the VAPID key pair stable once live — rotating it invalidates existing browser subscriptions.
+On iPhone/iPad (iOS 16.4+), staff must tap **Share -> Add to Home Screen** and open **TSG Staff**
+from the Home Screen icon before enabling alerts.
+
 Bootstrap the first administrator once from the API container:
 
 ```sh

@@ -51,6 +51,12 @@ export async function generateMetadata({ params }) {
     title: dictionary.metadata.title,
     description: dictionary.metadata.description,
     icons: defaultMetadata.icons,
+    manifest: "/manifest.webmanifest",
+    appleWebApp: {
+      capable: true,
+      title: "TSG Staff",
+      statusBarStyle: "default",
+    },
   };
 }
 

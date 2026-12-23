@@ -156,7 +156,11 @@ function inquiryDetailView(item) {
 export function createSalesService(
   repository,
   identityService,
-  { now = () => new Date() } = {},
+  {
+    now = () => new Date(),
+    notificationsService = null,
+    logger = console,
+  } = {},
 ) {
   async function accessibleInquiry(actor, id, options = {}) {
     const inquiry = await repository.findInquiry(id, options);
@@ -212,7 +216,7 @@ export function createSalesService(
     },
     async assign(actor, id, assigneeId, context = {}) {
       assertManager(actor);
-      return repository.transaction(async (transaction) => {
+      const assigned = await repository.transaction(async (transaction) => {
         const inquiry = await repository.findInquiry(id, {
           transaction,
           lock: transaction.LOCK?.UPDATE,
@@ -306,8 +310,27 @@ export function createSalesService(
         );
         inquiry.owner = assignee;
         inquiry.customer = customer;
-        return { inquiry: inquiryListView(inquiry) };
+        return {
+          inquiry: inquiryListView(inquiry),
+          assigneeId: assignee.id,
+        };
       });
+      if (notificationsService && assigned.assigneeId !== actor.id) {
+        Promise.resolve()
+          .then(() =>
+            notificationsService.notifyInquiryAssigned({
+              inquiry: assigned.inquiry,
+              assigneeId: assigned.assigneeId,
+              assignedBy: actor,
+            }),
+          )
+          .catch((error) =>
+            logger.error("Assignment push dispatch failed", {
+              name: error?.name || "Error",
+            }),
+          );
+      }
+      return { inquiry: assigned.inquiry };
     },
     async addNote(actor, id, body, context = {}) {
       return repository.transaction(async (transaction) => {
@@ -656,6 +679,42 @@ export function createSalesService(
           ownerId: actor.role === "sales-employee" ? actor.id : filters.ownerId,
         })
       ).map(dealView);
+    },
+    async dispatchDueFollowUpReminders({
+      leadMinutes = 15,
+      lookbackHours = 24,
+      limit = 50,
+    } = {}) {
+      if (!notificationsService?.isEnabled?.()) {
+        return { claimed: 0, delivered: 0 };
+      }
+      const timestamp = now();
+      const dueBefore = new Date(timestamp.getTime() + leadMinutes * 60_000);
+      const dueAfter = new Date(timestamp.getTime() - lookbackHours * 3_600_000);
+      const claimed = await repository.claimDueFollowUpReminders({
+        dueBefore,
+        dueAfter,
+        claimedAt: timestamp,
+        limit,
+      });
+      if (!claimed.length) return { claimed: 0, delivered: 0 };
+
+      const results = await Promise.allSettled(
+        claimed.map((followUp) =>
+          notificationsService.notifyFollowUpReminder(followUp),
+        ),
+      );
+      let delivered = 0;
+      for (const result of results) {
+        if (result.status === "fulfilled") {
+          delivered += result.value?.delivered || 0;
+        } else {
+          logger.error("Follow-up reminder push dispatch failed", {
+            name: result.reason?.name || "Error",
+          });
+        }
+      }
+      return { claimed: claimed.length, delivered };
     },
   };
 }

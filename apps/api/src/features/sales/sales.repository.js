@@ -222,5 +222,39 @@ export function createSalesRepository(database, models) {
         limit: 200,
       });
     },
+    claimDueFollowUpReminders({ dueBefore, dueAfter, claimedAt, limit = 50 }) {
+      return database.transaction(async (transaction) => {
+        const due = await FollowUp.findAll({
+          where: {
+            status: "pending",
+            reminderSentAt: null,
+            dueAt: {
+              [Op.lte]: dueBefore,
+              [Op.gte]: dueAfter,
+            },
+          },
+          order: [["dueAt", "ASC"]],
+          limit,
+          transaction,
+          lock: transaction.LOCK?.UPDATE,
+          skipLocked: true,
+        });
+        if (!due.length) return [];
+        await FollowUp.update(
+          { reminderSentAt: claimedAt },
+          {
+            where: { id: { [Op.in]: due.map((item) => item.id) } },
+            transaction,
+          },
+        );
+        return due.map((item) => ({
+          id: item.id,
+          inquiryId: item.inquiryId,
+          ownerId: item.ownerId,
+          kind: item.kind,
+          dueAt: item.dueAt,
+        }));
+      });
+    },
   };
 }

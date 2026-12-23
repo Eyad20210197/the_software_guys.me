@@ -153,6 +153,11 @@ export function initializeSalesModels(database, { User, Inquiry }) {
         allowNull: true,
         field: "completed_at",
       },
+      reminderSentAt: {
+        type: DataTypes.DATE,
+        allowNull: true,
+        field: "reminder_sent_at",
+      },
     },
     { tableName: "follow_ups", underscored: true },
   );

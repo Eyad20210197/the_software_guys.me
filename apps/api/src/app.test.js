@@ -36,6 +36,20 @@ test('invalid configuration does not leak secrets', () => {
     assert.ok(!error.message.includes('secret'));
     return true;
   });
+  assert.throws(() => readEnv({
+    WEB_ORIGIN: 'https://thesoftwareguys.tech',
+    DATABASE_URL: 'postgresql://user:pass@localhost:5432/db',
+    INQUIRY_HASH_SECRET: 'a'.repeat(32),
+    VAPID_PUBLIC_KEY: 'invalid-key',
+    VAPID_PRIVATE_KEY: 'top-secret-vapid-value',
+    VAPID_SUBJECT: 'http://localhost:3000',
+  }), error => {
+    assert.match(error.message, /VAPID_PUBLIC_KEY/);
+    assert.match(error.message, /VAPID_PRIVATE_KEY/);
+    assert.match(error.message, /VAPID_SUBJECT/);
+    assert.ok(!error.message.includes('top-secret-vapid-value'));
+    return true;
+  });
 });
 test('public project media permits cross-origin embedding by the web app', async () => {
   await withServer(async () => {}, async url => {

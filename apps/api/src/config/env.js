@@ -1,4 +1,24 @@
 import { z } from 'zod';
+
+const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/;
+const optionalTrimmed = z.preprocess(
+  v => (typeof v === 'string' ? (v.trim() || undefined) : v),
+  z.string().optional(),
+);
+
+function isValidVapidSubject(value) {
+  try {
+    const parsed = new URL(value);
+    return (parsed.protocol === 'https:' || parsed.protocol === 'mailto:') && parsed.hostname !== 'localhost';
+  } catch {
+    return false;
+  }
+}
+
+function isValidBase64UrlByteLength(value, expectedBytes) {
+  return BASE64URL_PATTERN.test(value) && Buffer.from(value, 'base64url').length === expectedBytes;
+}
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -19,6 +39,11 @@ const schema = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   INQUIRY_HASH_SECRET: z.string().min(32),
   INQUIRY_DRAFT_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(14),
+  VAPID_PUBLIC_KEY: optionalTrimmed,
+  VAPID_PRIVATE_KEY: optionalTrimmed,
+  VAPID_SUBJECT: optionalTrimmed,
+  FOLLOW_UP_REMINDER_INTERVAL_SECONDS: z.coerce.number().int().min(0).max(3600).default(60),
+  FOLLOW_UP_REMINDER_LEAD_MINUTES: z.coerce.number().int().min(0).max(1440).default(15),
 }).superRefine((value, context) => {
   if (value.STORAGE_PROVIDER === 'imagekit') {
     if (!value.IMAGEKIT_PUBLIC_KEY) {
@@ -29,6 +54,18 @@ const schema = z.object({
     }
     if (!value.IMAGEKIT_URL_ENDPOINT) {
       context.addIssue({ code: 'custom', path: ['IMAGEKIT_URL_ENDPOINT'], message: 'Required for ImageKit storage.' });
+    }
+  }
+  const hasAnyVapid = Boolean(value.VAPID_PUBLIC_KEY || value.VAPID_PRIVATE_KEY || value.VAPID_SUBJECT);
+  if (hasAnyVapid) {
+    if (!value.VAPID_PUBLIC_KEY || !isValidBase64UrlByteLength(value.VAPID_PUBLIC_KEY, 65)) {
+      context.addIssue({ code: 'custom', path: ['VAPID_PUBLIC_KEY'], message: 'Must be a valid URL-safe Base64 VAPID public key (65 bytes).' });
+    }
+    if (!value.VAPID_PRIVATE_KEY || !isValidBase64UrlByteLength(value.VAPID_PRIVATE_KEY, 32)) {
+      context.addIssue({ code: 'custom', path: ['VAPID_PRIVATE_KEY'], message: 'Must be a valid URL-safe Base64 VAPID private key (32 bytes).' });
+    }
+    if (!value.VAPID_SUBJECT || !isValidVapidSubject(value.VAPID_SUBJECT)) {
+      context.addIssue({ code: 'custom', path: ['VAPID_SUBJECT'], message: 'Must be an https:// (non-localhost) or mailto: URI.' });
     }
   }
 });

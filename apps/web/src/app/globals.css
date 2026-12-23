@@ -1432,13 +1432,103 @@ html[dir="rtl"] .sidebar-closed .dashboard-sidebar {
   margin: 0;
   letter-spacing: -2px;
 }
-.dashboard-main > header > span {
+.dashboard-main > header > span,
+.dashboard-role-badge {
   font-size: 13px;
   color: #667085;
   background: white;
   border: 1px solid rgba(26, 26, 26, 0.12);
   border-radius: 999px;
   padding: 10px 14px;
+}
+.dashboard-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.push-control-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.push-control-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.push-toggle-button,
+.push-test-button,
+.push-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 9px 14px;
+  border: 1px solid rgba(26, 26, 26, 0.14);
+  background: white;
+  color: #1a1a1a;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.push-toggle-button,
+.push-test-button {
+  cursor: pointer;
+}
+.push-toggle-button:hover:not(:disabled),
+.push-test-button:hover:not(:disabled) {
+  border-color: #0b5cff;
+  color: #0b5cff;
+}
+.push-toggle-button.active {
+  background: rgba(11, 92, 255, 0.08);
+  border-color: rgba(11, 92, 255, 0.35);
+  color: #0b5cff;
+}
+.push-toggle-button.blocked {
+  background: rgba(169, 27, 43, 0.06);
+  border-color: rgba(169, 27, 43, 0.25);
+  color: #a91b2b;
+}
+.push-test-button {
+  padding: 9px 12px;
+  color: #475467;
+}
+.push-toggle-button:disabled,
+.push-test-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.push-status-pill.muted {
+  color: #667085;
+  background: #f8f9fc;
+}
+.dashboard-main > header p.push-notice {
+  margin: 0;
+  max-width: 340px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.45;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(26, 26, 26, 0.12);
+  background: white;
+  color: #475467;
+}
+.dashboard-main > header p.push-notice.success {
+  border-color: rgba(18, 128, 72, 0.28);
+  background: #f0fdf4;
+  color: #14532d;
+}
+.dashboard-main > header p.push-notice.error {
+  border-color: rgba(169, 27, 43, 0.28);
+  background: #fef2f2;
+  color: #991b1b;
 }
 .phase-placeholder,
 .team-section {
@@ -1866,6 +1956,11 @@ html[dir="rtl"] .overview-action-arrow {
   .dashboard-main > header {
     align-items: start;
     flex-direction: column;
+  }
+  .dashboard-header-meta,
+  .push-control-wrap {
+    align-items: flex-start;
+    justify-content: flex-start;
   }
   .overview-actions {
     grid-template-columns: 1fr;

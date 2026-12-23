@@ -17,12 +17,14 @@ import {
   X,
 } from "lucide-react";
 import { apiRequest } from "../../lib/api-client.js";
+import { unsubscribeFromPush } from "../../lib/push-notifications.js";
 import TeamManagement from "./TeamManagement.jsx";
 import ProjectsManagement from "./ProjectsManagement.jsx";
 import SalesWorkspace from "./SalesWorkspace.jsx";
 import BrandsManagement from "./BrandsManagement.jsx";
 import DashboardOverview from "./DashboardOverview.jsx";
 import ReportingWorkspace from "./ReportingWorkspace.jsx";
+import PushNotificationControl from "./PushNotificationControl.jsx";
 
 const navigation = {
   "platform-admin": [
@@ -105,6 +107,11 @@ export default function DashboardShell({ locale, dictionary }) {
   }
 
   async function signOut() {
+    try {
+      await unsubscribeFromPush();
+    } catch {
+      /* Ignore push cleanup failures on sign-out. */
+    }
     try {
       await apiRequest("/auth/sign-out", { method: "POST" });
     } catch {
@@ -200,9 +207,16 @@ export default function DashboardShell({ locale, dictionary }) {
               {locale === "ar" ? "،" : ","} {user.displayName}
             </h1>
           </div>
-          <span>
-            {dictionary.dashboard.signedInAs} {dictionary.roles[user.role]}
-          </span>
+          <div className="dashboard-header-meta">
+            <PushNotificationControl
+              user={user}
+              locale={locale}
+              text={dictionary.dashboard.notifications}
+            />
+            <span className="dashboard-role-badge">
+              {dictionary.dashboard.signedInAs} {dictionary.roles[user.role]}
+            </span>
+          </div>
         </header>
         {activeSection === "overview" && (
           <DashboardOverview

@@ -134,7 +134,13 @@ export function createInquiriesService(
   repository,
   projectsService,
   identityService,
-  { hashSecret, draftTtlDays = 14, now = () => new Date() },
+  {
+    hashSecret,
+    draftTtlDays = 14,
+    now = () => new Date(),
+    notificationsService = null,
+    logger = console,
+  },
 ) {
   function ipHash(ip = "") {
     return createHmac("sha256", hashSecret).update(ip).digest("hex");
@@ -228,7 +234,7 @@ export function createInquiriesService(
     async submit(id, token, input, context = {}) {
       assertAnswerSize(input.answers);
       const answers = validateFinal(input.answers);
-      return repository.transaction(async (transaction) => {
+      const created = await repository.transaction(async (transaction) => {
         const draft = await authorizedDraft(id, token, {
           transaction,
           lock: transaction.LOCK?.UPDATE,
@@ -313,8 +319,23 @@ export function createInquiriesService(
           context,
           { transaction },
         );
-        return { id: inquiry.id, submittedAt: inquiry.submittedAt };
+        return {
+          id: inquiry.id,
+          submittedAt: inquiry.submittedAt,
+          projectType: inquiry.projectType,
+          reviewStatus: inquiry.reviewStatus,
+        };
       });
+      if (notificationsService && created.reviewStatus !== "spam-review") {
+        Promise.resolve()
+          .then(() => notificationsService.notifyNewInquiry(created))
+          .catch((error) =>
+            logger.error("New inquiry push dispatch failed", {
+              name: error?.name || "Error",
+            }),
+          );
+      }
+      return { id: created.id, submittedAt: created.submittedAt };
     },
     async listStaff(actor) {
       if (!actor || !SALES_INTAKE_ROLES.has(actor.role))
