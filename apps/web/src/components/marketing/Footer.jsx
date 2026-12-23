@@ -1,10 +1,16 @@
 import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
 import {
+  buildWhatsAppUrl,
+  STUDIO_PHONE_DISPLAY,
+  STUDIO_PHONE_TEL,
+} from "../../lib/contact-links.js";
+import {
   FacebookIcon,
   InstagramIcon,
   LinkedinIcon,
   TiktokIcon,
+  WhatsAppIcon,
 } from "../icons/SocialIcons.jsx";
 import BrandLogo from "./BrandLogo.jsx";
 
@@ -37,6 +43,9 @@ export default function Footer({
     messages.contactTitle || (isAr ? "تواصل معنا" : "Contact");
   const emailLabel =
     messages.emailUs || (isAr ? "راسلنا عبر البريد" : "Email us");
+  const whatsappLabel =
+    messages.whatsappUs || (isAr ? "تواصل عبر واتساب" : "Chat on WhatsApp");
+  const whatsappUrl = buildWhatsAppUrl({ locale });
   const naLabel =
     messages.notAvailable || (isAr ? "غير متاح حالياً" : "Coming soon");
 
@@ -117,15 +126,28 @@ export default function Footer({
             <h4 className="footer-col-title">{contactHeading}</h4>
             <div className="footer-contacts">
               <a
+                className="footer-contact-item is-whatsapp"
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={whatsappLabel}
+              >
+                <span className="footer-contact-icon">
+                  <WhatsAppIcon size={16} />
+                </span>
+                <span className="footer-contact-text">{whatsappLabel}</span>
+              </a>
+
+              <a
                 className="footer-contact-item"
-                href="tel:01070465452"
-                aria-label="Phone: 0201070465452"
+                href={STUDIO_PHONE_TEL}
+                aria-label={`Phone: ${STUDIO_PHONE_DISPLAY}`}
               >
                 <span className="footer-contact-icon">
                   <Phone size={16} />
                 </span>
                 <span className="footer-contact-text" dir="ltr">
-                  0201070465452
+                  {STUDIO_PHONE_DISPLAY}
                 </span>
               </a>
 

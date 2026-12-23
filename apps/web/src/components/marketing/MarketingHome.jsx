@@ -13,11 +13,14 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { buildWhatsAppUrl } from "../../lib/contact-links.js";
+import { WhatsAppIcon } from "../icons/SocialIcons.jsx";
 import PublicProjects from "../projects/PublicProjects.jsx";
 import BrandLogo from "./BrandLogo.jsx";
 import BrandMarquee from "./BrandMarquee.jsx";
 import Footer from "./Footer.jsx";
 import InteractiveProcess3D from "./InteractiveProcess3D.jsx";
+import QuickCallbackBand from "./QuickCallbackBand.jsx";
 import Scroll3DRuntime from "./Scroll3DRuntime.jsx";
 import TiltCard3D from "./TiltCard3D.jsx";
 
@@ -283,6 +286,8 @@ export default function MarketingHome({
   };
 
   const faq = faqMessages || staticSite?.faq;
+  const quickContact = staticSite?.quickContact;
+  const whatsappUrl = buildWhatsAppUrl({ locale });
   const heroChips = staticSite?.heroChips || {
     top: isAr ? "ويب · موبايل · أنظمة" : "Web · Mobile · Systems",
     bottom: isAr ? "بناء سريع وقابل للتوسع" : "Built to scale with you",
@@ -371,8 +376,19 @@ export default function MarketingHome({
                   {hero.ctaLabel || messages.startProject}
                   <ArrowRight size={18} />
                 </Link>
-                <a className="tsg-btn tsg-btn-ghost" href="#process">
-                  {staticSite?.hero?.secondary || messages.seeWork}
+                <a
+                  className="tsg-btn tsg-btn-whatsapp"
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <WhatsAppIcon size={18} />
+                  {quickContact?.whatsappCta ||
+                    (isAr ? "تحدث معنا على واتساب" : "Chat on WhatsApp")}
+                </a>
+                <a className="tsg-btn tsg-btn-ghost" href="#quick-callback">
+                  {quickContact?.callbackOption ||
+                    (isAr ? "اطلب مكالمة سريعة" : "Request a Callback")}
                 </a>
               </div>
 
@@ -489,16 +505,36 @@ export default function MarketingHome({
                     )}
                     <h3>{service.title}</h3>
                     <p>{service.summary}</p>
-                    <Link className="tsg-card-link" href={inquiryHref}>
-                      {service.ctaLabel || messages.explore}
-                      <ArrowRight size={16} />
-                    </Link>
+                    <div className="tsg-service-card-actions">
+                      <Link className="tsg-card-link" href={inquiryHref}>
+                        {service.ctaLabel || messages.explore}
+                        <ArrowRight size={16} />
+                      </Link>
+                      <a
+                        className="tsg-service-wa-btn"
+                        href={buildWhatsAppUrl({
+                          locale,
+                          topic: service.title,
+                        })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`${quickContact?.whatsappShort || "WhatsApp"} — ${service.title}`}
+                        title={quickContact?.whatsappCta || "WhatsApp"}
+                      >
+                        <WhatsAppIcon size={16} />
+                      </a>
+                    </div>
                   </TiltCard3D>
                 );
               })}
             </div>
           </div>
         </section>
+      )}
+
+      {/* 4b. Instant WhatsApp + Quick Callback Conversion Strip */}
+      {quickContact && (
+        <QuickCallbackBand locale={locale} text={quickContact} />
       )}
 
       {/* 5. Interactive 3D Process Journey ("What you do" vs "What we handle") */}
@@ -670,10 +706,22 @@ export default function MarketingHome({
               <div className="tsg-contact-right">
                 <p>{contact.summary}</p>
                 <div className="tsg-contact-action-row">
-                  <Link className="tsg-btn tsg-btn-yellow" href={inquiryHref}>
-                    {contact.ctaLabel}
-                    <ArrowRight size={18} />
-                  </Link>
+                  <div className="tsg-contact-cta-group">
+                    <Link className="tsg-btn tsg-btn-yellow" href={inquiryHref}>
+                      {contact.ctaLabel}
+                      <ArrowRight size={18} />
+                    </Link>
+                    <a
+                      className="tsg-btn tsg-btn-whatsapp"
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <WhatsAppIcon size={18} />
+                      {quickContact?.whatsappCta ||
+                        (isAr ? "تحدث معنا على واتساب" : "Chat on WhatsApp")}
+                    </a>
+                  </div>
                   <div className="tsg-contact-mascot" aria-hidden="true">
                     <Image
                       src="/assets/tsg-mascot.png"

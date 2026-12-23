@@ -1,4 +1,5 @@
 import { Op } from "sequelize";
+import { normalizePhone } from "../inquiries/phone.js";
 
 const userAttributes = ["id", "displayName", "email", "role"];
 
@@ -16,6 +17,11 @@ export function createSalesRepository(database, models) {
   const ownerInclude = () => ({
     model: User,
     as: "owner",
+    attributes: userAttributes,
+  });
+  const createdByInclude = () => ({
+    model: User,
+    as: "createdBy",
     attributes: userAttributes,
   });
   const customerInclude = () => ({ model: Customer, as: "customer" });
@@ -42,15 +48,43 @@ export function createSalesRepository(database, models) {
         ...options,
       });
     },
-    listInquiries({ ownerId, status, search, archived, page, pageSize }) {
+    findAssigneesByIds(ids, options = {}) {
+      if (!ids?.length) return Promise.resolve([]);
+      return User.findAll({
+        attributes: userAttributes,
+        where: {
+          id: { [Op.in]: ids },
+          role: { [Op.in]: ["sales-manager", "sales-employee"] },
+          isActive: true,
+        },
+        ...options,
+      });
+    },
+    listInquiries({
+      ownerId,
+      status,
+      recordType,
+      entrySource,
+      search,
+      archived,
+      page,
+      pageSize,
+    }) {
+      const normalizedSearchPhone = search ? normalizePhone(search) : null;
       const where = {
         ...(ownerId ? { ownerId } : {}),
         ...(status ? { salesStatus: status } : {}),
+        ...(recordType ? { recordType } : {}),
+        ...(entrySource ? { entrySource } : {}),
         archivedAt: archived ? { [Op.ne]: null } : null,
         ...(search
           ? {
               [Op.or]: [
                 { contactName: { [Op.iLike]: `%${search}%` } },
+                { phone: { [Op.iLike]: `%${search}%` } },
+                ...(normalizedSearchPhone
+                  ? [{ phoneNormalized: { [Op.iLike]: `%${normalizedSearchPhone}%` } }]
+                  : []),
                 { email: { [Op.iLike]: `%${search}%` } },
                 { company: { [Op.iLike]: `%${search}%` } },
                 { summary: { [Op.iLike]: `%${search}%` } },
@@ -60,7 +94,7 @@ export function createSalesRepository(database, models) {
       };
       return Inquiry.findAndCountAll({
         where,
-        include: [ownerInclude(), customerInclude()],
+        include: [ownerInclude(), customerInclude(), createdByInclude()],
         distinct: true,
         order: [["submittedAt", "DESC"]],
         limit: pageSize,
@@ -74,6 +108,7 @@ export function createSalesRepository(database, models) {
       return Inquiry.findByPk(id, {
         include: [
           ownerInclude(),
+          createdByInclude(),
           customerInclude(),
           {
             model: InquiryAssignment,
@@ -114,12 +149,93 @@ export function createSalesRepository(database, models) {
         ...queryOptions,
       });
     },
+    findInquiriesByIds(ids, options = {}) {
+      if (!ids?.length) return Promise.resolve([]);
+      const queryOptions = options.lock
+        ? { ...options, lock: { level: options.lock, of: Inquiry } }
+        : options;
+      return Inquiry.findAll({
+        where: { id: { [Op.in]: ids } },
+        include: [ownerInclude(), customerInclude(), createdByInclude()],
+        ...queryOptions,
+      });
+    },
+    createInquiry(values, options = {}) {
+      return Inquiry.create(values, options);
+    },
+    findActiveInquiryDuplicate({ phoneNormalized, email }, options = {}) {
+      const matchers = [];
+      if (phoneNormalized) matchers.push({ phoneNormalized });
+      if (email) {
+        matchers.push(
+          database.where(
+            database.fn("lower", database.col("email")),
+            email.toLowerCase(),
+          ),
+        );
+      }
+      if (!matchers.length) return Promise.resolve(null);
+      return Inquiry.findOne({
+        where: {
+          archivedAt: null,
+          [Op.or]: matchers,
+        },
+        order: [["submittedAt", "DESC"]],
+        ...options,
+      });
+    },
+    async findActiveInquiryDuplicatesBatch({ phones = [], emails = [] }, options = {}) {
+      const matchers = [];
+      if (phones.length) matchers.push({ phoneNormalized: { [Op.in]: phones } });
+      if (emails.length) {
+        matchers.push(
+          database.where(database.fn("lower", database.col("email")), {
+            [Op.in]: emails.map((item) => item.toLowerCase()),
+          }),
+        );
+      }
+      if (!matchers.length) {
+        return { phones: new Set(), emails: new Set() };
+      }
+      const existing = await Inquiry.findAll({
+        attributes: ["phoneNormalized", "email"],
+        where: {
+          archivedAt: null,
+          [Op.or]: matchers,
+        },
+        ...options,
+      });
+      return {
+        phones: new Set(existing.map((item) => item.phoneNormalized).filter(Boolean)),
+        emails: new Set(
+          existing
+            .map((item) => item.email?.toLowerCase())
+            .filter(Boolean),
+        ),
+      };
+    },
     updateInquiry(inquiry, values, options = {}) {
       return inquiry.update(values, options);
     },
     findActiveCustomerByEmail(email, options = {}) {
+      if (!email) return Promise.resolve(null);
       return Customer.findOne({
-        where: { email, archivedAt: null },
+        where: {
+          archivedAt: null,
+          [Op.and]: [
+            database.where(
+              database.fn("lower", database.col("email")),
+              email.toLowerCase(),
+            ),
+          ],
+        },
+        ...options,
+      });
+    },
+    findActiveCustomerByPhone(phoneNormalized, options = {}) {
+      if (!phoneNormalized) return Promise.resolve(null);
+      return Customer.findOne({
+        where: { phoneNormalized, archivedAt: null },
         ...options,
       });
     },

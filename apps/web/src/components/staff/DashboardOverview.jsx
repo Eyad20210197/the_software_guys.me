@@ -5,7 +5,7 @@ import {
   Award,
   BarChart3,
   BriefcaseBusiness,
-  FileText,
+  Contact,
   FolderKanban,
   LoaderCircle,
   RefreshCw,
@@ -17,7 +17,7 @@ import { apiRequest } from "../../lib/api-client.js";
 const actionIcons = {
   projects: FolderKanban,
   brands: Award,
-  inquiries: FileText,
+  customers: Contact,
   sales: BriefcaseBusiness,
   users: Users,
   reports: BarChart3,

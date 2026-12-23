@@ -11,16 +11,118 @@ const inquiryParams = z.object({ inquiryId: z.uuid() });
 const inboxQuery = z
   .object({
     page: z.coerce.number().int().min(1).default(1),
-    pageSize: z.coerce.number().int().min(1).max(50).default(20),
+    pageSize: z.coerce.number().int().min(1).max(100).default(20),
     status: z
       .enum(["unassigned", "assigned", "qualified", "closed"])
       .optional(),
+    recordType: z.enum(["lead", "customer"]).optional(),
+    entrySource: z.enum(["website", "manual", "bulk-import"]).optional(),
     ownerId: z.uuid().optional(),
     search: z.string().trim().max(100).optional(),
     archived: z
       .enum(["true", "false"])
       .default("false")
       .transform((value) => value === "true"),
+  })
+  .strict();
+const optionalTrimmedString = (max) =>
+  z.union([z.string().trim().max(max), z.null()]).optional();
+const optionalProjectType = z
+  .union([
+    z.enum([
+      "website",
+      "web-app",
+      "mobile-app",
+      "ecommerce",
+      "automation",
+      "other",
+      "",
+    ]),
+    z.null(),
+  ])
+  .optional();
+const optionalTimeline = z
+  .union([
+    z.enum([
+      "asap",
+      "one-three-months",
+      "three-six-months",
+      "exploring",
+      "",
+    ]),
+    z.null(),
+  ])
+  .optional();
+const optionalPreferredContact = z
+  .union([z.enum(["whatsapp", "phone", "email", ""]), z.null()])
+  .optional();
+const optionalUuid = z
+  .union([z.uuid(), z.literal(""), z.null()])
+  .optional()
+  .transform((value) => value || null);
+const leadSchema = z
+  .object({
+    contactName: z.string().trim().min(1).max(120),
+    phone: z.string().trim().min(1).max(40),
+    email: optionalTrimmedString(320),
+    company: optionalTrimmedString(160),
+    recordType: z.enum(["lead", "customer"]).default("lead"),
+    projectType: optionalProjectType,
+    otherProjectType: optionalTrimmedString(80),
+    summary: optionalTrimmedString(3000),
+    timeline: optionalTimeline,
+    preferredContact: optionalPreferredContact,
+    locale: z.enum(["ar", "en"]).default("en"),
+    assigneeId: optionalUuid,
+  })
+  .strict();
+const bulkLeadItemSchema = z
+  .object({
+    contactName: z.string().max(120).optional().default(""),
+    phone: z.string().max(40).optional().default(""),
+    email: optionalTrimmedString(320),
+    company: optionalTrimmedString(160),
+    recordType: z.union([z.enum(["lead", "customer", ""]), z.null()]).optional(),
+    projectType: optionalProjectType,
+    otherProjectType: optionalTrimmedString(80),
+    summary: optionalTrimmedString(3000),
+    timeline: optionalTimeline,
+    preferredContact: optionalPreferredContact,
+    locale: z.union([z.enum(["ar", "en", ""]), z.null()]).optional(),
+    assigneeId: optionalUuid,
+  })
+  .strict();
+const bulkLeadsSchema = z
+  .object({
+    items: z.array(bulkLeadItemSchema).min(1).max(500),
+    defaultRecordType: z.enum(["lead", "customer"]).default("lead"),
+    defaultLocale: z.enum(["ar", "en"]).default("en"),
+    assignmentMode: z
+      .enum(["unassigned", "single", "round-robin"])
+      .default("unassigned"),
+    assigneeId: optionalUuid,
+    assigneeIds: z.array(z.uuid()).max(100).optional().default([]),
+    skipDuplicates: z.boolean().default(true),
+  })
+  .strict();
+const updateLeadSchema = z
+  .object({
+    contactName: z.string().trim().min(1).max(120).optional(),
+    phone: z.string().trim().min(1).max(40).optional(),
+    email: optionalTrimmedString(320),
+    company: optionalTrimmedString(160),
+    recordType: z.enum(["lead", "customer"]).optional(),
+    projectType: optionalProjectType,
+    otherProjectType: optionalTrimmedString(80),
+    summary: optionalTrimmedString(3000),
+    timeline: optionalTimeline,
+    preferredContact: optionalPreferredContact,
+  })
+  .strict();
+const bulkAssignSchema = z
+  .object({
+    inquiryIds: z.array(z.uuid()).min(1).max(200),
+    assigneeId: z.uuid(),
   })
   .strict();
 const ownerQuery = z
@@ -111,6 +213,33 @@ export function createSalesRouter(
       data: { users: await salesService.listAssignees(request.auth.user) },
     }),
   );
+  router.post("/staff/sales/leads", async (request, response) => {
+    const result = await salesService.createLead(
+      request.auth.user,
+      parse(leadSchema, request.body),
+      requestContext(request),
+    );
+    response.status(201).json({ data: result });
+  });
+  router.post("/staff/sales/leads/bulk", async (request, response) => {
+    const result = await salesService.bulkCreateLeads(
+      request.auth.user,
+      parse(bulkLeadsSchema, request.body),
+      requestContext(request),
+    );
+    response.status(201).json({ data: result });
+  });
+  router.post(
+    "/staff/sales/inquiries/bulk-assign",
+    async (request, response) => {
+      const result = await salesService.bulkAssign(
+        request.auth.user,
+        parse(bulkAssignSchema, request.body),
+        requestContext(request),
+      );
+      response.json({ data: result });
+    },
+  );
   router.get("/staff/sales/inquiries", async (request, response) => {
     response.set("Cache-Control", "no-store");
     response.json({
@@ -127,6 +256,19 @@ export function createSalesRouter(
         inquiry: await salesService.getInquiry(
           request.auth.user,
           parse(inquiryParams, request.params).inquiryId,
+        ),
+      },
+    });
+  });
+  router.patch("/staff/sales/inquiries/:inquiryId", async (request, response) => {
+    const { inquiryId } = parse(inquiryParams, request.params);
+    response.json({
+      data: {
+        inquiry: await salesService.updateLead(
+          request.auth.user,
+          inquiryId,
+          parse(updateLeadSchema, request.body),
+          requestContext(request),
         ),
       },
     });

@@ -29,8 +29,23 @@ export function createInquiriesRepository(database, models) {
       });
     },
     findRecentByEmail(email, since, options = {}) {
+      if (!email) return null;
       return Inquiry.findOne({
         where: { email, submittedAt: { [Op.gte]: since } },
+        order: [["submittedAt", "DESC"]],
+        ...options,
+      });
+    },
+    findRecentDuplicate({ phoneNormalized, email, since }, options = {}) {
+      const matchers = [];
+      if (phoneNormalized) matchers.push({ phoneNormalized });
+      if (email) matchers.push({ email });
+      if (!matchers.length) return null;
+      return Inquiry.findOne({
+        where: {
+          submittedAt: { [Op.gte]: since },
+          [Op.or]: matchers,
+        },
         order: [["submittedAt", "DESC"]],
         ...options,
       });

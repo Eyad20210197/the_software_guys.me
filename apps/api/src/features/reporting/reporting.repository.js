@@ -26,7 +26,7 @@ export function createReportingRepository(database, { AnalyticsEvent }) {
       return rows[0];
     },
     sourceSummary(from, to, ownerId) {
-      return select(`SELECT COALESCE(NULLIF(utm_source, ''), 'direct') AS source,
+      return select(`SELECT COALESCE(NULLIF(utm_source, ''), CASE WHEN entry_source = 'website' THEN 'direct' ELSE entry_source END) AS source,
         COUNT(*)::int AS count FROM inquiries
         WHERE submitted_at >= :from AND submitted_at < :to${ownerClause(ownerId)}
         GROUP BY source ORDER BY count DESC, source`, { from, to, ownerId });

@@ -234,11 +234,24 @@ test("new inquiry alerts notify only active intake roles in their locale and ski
 
   const arPush = sent.find((item) => item.endpoint.includes("admin-device"));
   const enPush = sent.find((item) => item.endpoint.includes("manager-device"));
-  assert.equal(arPush.payload.url, "/ar/staff#inquiries");
+  assert.equal(arPush.payload.url, "/ar/staff#customers");
   assert.equal(arPush.payload.dir, "rtl");
-  assert.equal(enPush.payload.url, "/en/staff#inquiries");
+  assert.equal(enPush.payload.url, "/en/staff#customers");
   assert.equal(JSON.stringify(sent).includes("private@client.example"), false);
   assert.equal(JSON.stringify(sent).includes("+201000000000"), false);
+
+  const callbackResult = await service.notifyNewInquiry({
+    id: "cb-1",
+    projectType: null,
+    reviewStatus: "new",
+    isQuickCallback: true,
+  });
+  assert.equal(callbackResult.delivered, 2);
+  const enCallback = sent
+    .slice(2)
+    .find((item) => item.endpoint.includes("manager-device"));
+  assert.equal(enCallback.payload.title, "Quick callback request");
+  assert.equal(enCallback.payload.url, "/en/staff#customers");
 });
 
 test("assignment and follow-up alerts target only the owner and skip self-assignment", async () => {
@@ -262,13 +275,23 @@ test("assignment and follow-up alerts target only the owner and skip self-assign
   assert.equal(selfAssigned.attempted, 0);
 
   const assigned = await service.notifyInquiryAssigned({
-    inquiry: { id: "inq-1", projectType: "mobile-app" },
+    inquiry: { id: "inq-1", projectType: null },
     assigneeId: employee.id,
     assignedBy: manager,
   });
   assert.equal(assigned.delivered, 1);
   assert.equal(sent[0].endpoint.includes("emp-device"), true);
-  assert.equal(sent[0].payload.url, "/en/staff#sales");
+  assert.equal(sent[0].payload.url, "/en/staff#customers");
+  assert.match(sent[0].payload.body, /lead/);
+
+  const bulkAssigned = await service.notifyLeadsAssignedBulk({
+    count: 5,
+    assigneeId: employee.id,
+    assignedBy: manager,
+  });
+  assert.equal(bulkAssigned.delivered, 1);
+  assert.match(sent[1].payload.body, /5 customers/);
+  assert.equal(sent[1].payload.url, "/en/staff#customers");
 
   const reminder = await service.notifyFollowUpReminder({
     id: "fu-1",
@@ -277,8 +300,8 @@ test("assignment and follow-up alerts target only the owner and skip self-assign
     dueAt: new Date("2026-12-23T12:05:00Z"),
   });
   assert.equal(reminder.delivered, 1);
-  assert.equal(sent[1].payload.tag, "follow-up-fu-1");
-  assert.equal(sent[1].payload.url, "/en/staff#sales");
+  assert.equal(sent[2].payload.tag, "follow-up-fu-1");
+  assert.equal(sent[2].payload.url, "/en/staff#sales");
 });
 
 test("expired push endpoints (404/410) are pruned while transient failures keep subscriptions", async () => {

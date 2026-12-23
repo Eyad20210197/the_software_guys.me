@@ -65,17 +65,10 @@ export default function InquiryInbox({ locale, text }) {
                 {text.statuses[inquiry.reviewStatus] || inquiry.reviewStatus}
               </span>
             </div>
-            <p className="inquiry-summary">{inquiry.summary}</p>
+            {inquiry.summary && (
+              <p className="inquiry-summary">{inquiry.summary}</p>
+            )}
             <dl>
-              <div>
-                <dt>{text.email}</dt>
-                <dd>
-                  <a href={`mailto:${inquiry.email}`}>
-                    <Mail size={14} />
-                    {inquiry.email}
-                  </a>
-                </dd>
-              </div>
               {inquiry.phone && (
                 <div>
                   <dt>{text.phone}</dt>
@@ -87,14 +80,29 @@ export default function InquiryInbox({ locale, text }) {
                   </dd>
                 </div>
               )}
-              <div>
-                <dt>{text.budget}</dt>
-                <dd>{inquiry.budgetRange || "—"}</dd>
-              </div>
-              <div>
-                <dt>{text.timeline}</dt>
-                <dd>{inquiry.timeline}</dd>
-              </div>
+              {inquiry.email && (
+                <div>
+                  <dt>{text.email}</dt>
+                  <dd>
+                    <a href={`mailto:${inquiry.email}`}>
+                      <Mail size={14} />
+                      {inquiry.email}
+                    </a>
+                  </dd>
+                </div>
+              )}
+              {inquiry.budgetRange && (
+                <div>
+                  <dt>{text.budget}</dt>
+                  <dd>{inquiry.budgetRange}</dd>
+                </div>
+              )}
+              {inquiry.timeline && (
+                <div>
+                  <dt>{text.timeline}</dt>
+                  <dd>{inquiry.timeline}</dd>
+                </div>
+              )}
             </dl>
             <small>
               {text.received}: {formatDate(inquiry.submittedAt, locale)}

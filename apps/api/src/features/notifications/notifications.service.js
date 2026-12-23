@@ -73,6 +73,9 @@ function normalizeLocale(locale) {
 }
 
 function projectTypeLabel(projectType, locale) {
+  if (!projectType) {
+    return locale === "ar" ? "عميل محتمل" : "lead";
+  }
   const labels = PROJECT_TYPE_LABELS[projectType] || PROJECT_TYPE_LABELS.other;
   return labels[locale] || labels.en;
 }
@@ -290,7 +293,28 @@ export function createNotificationsService(
         INQUIRY_INTAKE_ROLES,
       );
       const isDuplicate = inquiry.reviewStatus === "suspected-duplicate";
+      const isQuickCallback = Boolean(inquiry.isQuickCallback);
       return deliver(subscriptions, (locale) => {
+        if (isQuickCallback) {
+          return {
+            title:
+              locale === "ar"
+                ? isDuplicate
+                  ? "طلب مكالمة مكرر"
+                  : "طلب مكالمة سريعة"
+                : isDuplicate
+                  ? "Duplicate callback request"
+                  : "Quick callback request",
+            body:
+              locale === "ar"
+                ? "طلب زائر مكالمة سريعة من الموقع. افتح قسم العملاء للتواصل والتعيين."
+                : "A visitor requested a quick callback. Open Customers to call back and assign.",
+            url: `/${locale}/staff#customers`,
+            tag: `inquiry-${inquiry.id}`,
+            locale,
+            dir: locale === "ar" ? "rtl" : "ltr",
+          };
+        }
         const typeLabel = projectTypeLabel(inquiry.projectType, locale);
         return {
           title:
@@ -303,9 +327,9 @@ export function createNotificationsService(
                 : "New project inquiry",
           body:
             locale === "ar"
-              ? `وصل طلب جديد (${typeLabel}). افتح صندوق الطلبات للمراجعة والتعيين.`
-              : `A new ${typeLabel} inquiry arrived. Open the inbox to review and assign.`,
-          url: `/${locale}/staff#inquiries`,
+              ? `وصل طلب جديد (${typeLabel}). افتح قسم العملاء للمراجعة والتعيين.`
+              : `A new ${typeLabel} inquiry arrived. Open Customers to review and assign.`,
+          url: `/${locale}/staff#customers`,
           tag: `inquiry-${inquiry.id}`,
           locale,
           dir: locale === "ar" ? "rtl" : "ltr",
@@ -333,18 +357,50 @@ export function createNotificationsService(
         return {
           title:
             locale === "ar"
-              ? "تم تعيين طلب مشروع لك"
-              : "Inquiry assigned to you",
+              ? "تم تعيين عميل لك"
+              : "Customer assigned to you",
           body:
             locale === "ar"
-              ? `قام ${assignerName} بتعيين طلب (${typeLabel}) لك. افتح مساحة المبيعات للمتابعة.`
-              : `${assignerName} assigned a ${typeLabel} inquiry to you. Open Sales to follow up.`,
-          url: `/${locale}/staff#sales`,
+              ? `قام ${assignerName} بتعيين (${typeLabel}) لك. افتح قسم العملاء للمتابعة.`
+              : `${assignerName} assigned a ${typeLabel} to you. Open Customers to follow up.`,
+          url: `/${locale}/staff#customers`,
           tag: `assignment-${inquiry.id}`,
           locale,
           dir: locale === "ar" ? "rtl" : "ltr",
         };
       });
+    },
+
+    async notifyLeadsAssignedBulk({ count, assigneeId, assignedBy }) {
+      if (
+        !enabled ||
+        !count ||
+        count < 1 ||
+        !assigneeId ||
+        assigneeId === assignedBy?.id
+      ) {
+        return { attempted: 0, delivered: 0, removed: 0 };
+      }
+      const subscriptions = await repository.findActiveByUserId(
+        assigneeId,
+        PUSH_NOTIFICATION_ROLES,
+      );
+      const assignerName =
+        assignedBy?.displayName?.trim() || "Sales Manager";
+      return deliver(subscriptions, (locale) => ({
+        title:
+          locale === "ar"
+            ? "تم تعيين عملاء جدد لك"
+            : "New customers assigned to you",
+        body:
+          locale === "ar"
+            ? `قام ${assignerName} بتعيين ${count} من العملاء لك. افتح قسم العملاء للمتابعة.`
+            : `${assignerName} assigned ${count} ${count === 1 ? "customer" : "customers"} to you. Open Customers to follow up.`,
+        url: `/${locale}/staff#customers`,
+        tag: `bulk-assignment-${assigneeId}-${Date.now()}`,
+        locale,
+        dir: locale === "ar" ? "rtl" : "ltr",
+      }));
     },
 
     async notifyFollowUpReminder(followUp) {

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Cairo, DM_Sans, Space_Grotesk } from "next/font/google";
 import { getDictionary, isLocale } from "../i18n.js";
 import AnalyticsTracker from "../../components/AnalyticsTracker.jsx";
+import FloatingContactWidget from "../../components/marketing/FloatingContactWidget.jsx";
 
 const dmSans = DM_Sans({
   subsets: ["latin"],
@@ -67,6 +68,7 @@ export function generateStaticParams() {
 export default async function RootLayout({ children, params }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const dictionary = getDictionary(locale);
   return (
     <html
       lang={locale}
@@ -76,6 +78,10 @@ export default async function RootLayout({ children, params }) {
       <body>
         <AnalyticsTracker locale={locale} />
         {children}
+        <FloatingContactWidget
+          locale={locale}
+          text={dictionary.publicSite.quickContact}
+        />
       </body>
     </html>
   );

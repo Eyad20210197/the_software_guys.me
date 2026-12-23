@@ -33,15 +33,18 @@ responses never expose token hashes, IP hashes, internal duplicate links, or raw
 
 ## Validation and abuse controls
 
-- Final submission requires name, valid email, project type, useful summary, timeline, preferred
-  contact method, and explicit contact consent. Budget and marketing consent remain optional.
+- Final submission requires name, valid phone number, project type, useful summary, timeline,
+  preferred contact method, and explicit contact consent. Email is optional unless the visitor
+  selects email as their preferred contact method. Budget is not collected on the form, and
+  marketing consent remains optional.
 - Selecting “other” requires a description. Conditional fields are validated by the API.
 - Payload size is bounded globally and draft answers are bounded independently.
 - More than five final submissions from the same privacy-preserving IP hash within one hour returns
   `429`; the visitor receives an explicit recoverable error.
 - Honeypot completion and implausibly fast completion create visible `spam-review` signals rather
   than silently dropping the request.
-- A recent inquiry with the same normalized email is retained and marked as a suspected duplicate.
+- A recent inquiry with the same normalized phone number or email is retained and marked as a
+  suspected duplicate.
 
 ## Acceptance checks
 

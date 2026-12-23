@@ -43,6 +43,16 @@ const submitSchema = z
     ),
   })
   .strict();
+const quickCallbackSchema = z
+  .object({
+    contactName: z.string().max(120),
+    phone: z.string().max(40),
+    note: z.string().max(500).optional(),
+    locale: z.enum(["ar", "en"]).default("en"),
+    website: z.string().max(500).optional(),
+    source: sourceSchema,
+  })
+  .strict();
 const idSchema = z.object({ draftId: z.uuid() });
 
 function parse(schema, value) {
@@ -116,6 +126,13 @@ export function createInquiriesRouter(
       requestContext(request),
     );
     response.status(201).json({ data: { inquiry } });
+  });
+  router.post("/quick-callbacks", async (request, response) => {
+    const callback = await inquiriesService.submitQuickCallback(
+      parse(quickCallbackSchema, request.body),
+      requestContext(request),
+    );
+    response.status(201).json({ data: { callback } });
   });
   router.get("/staff/inquiries", authenticate, async (request, response) => {
     response.set("Cache-Control", "no-store");

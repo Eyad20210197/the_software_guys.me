@@ -82,6 +82,10 @@ function memoryRepository() {
         state.users.find((user) => user.id === id && user.isActive) || null
       );
     },
+    async findAssigneesByIds(ids) {
+      const set = new Set(ids);
+      return state.users.filter((user) => set.has(user.id) && user.isActive);
+    },
     async listInquiries(filters) {
       state.lastInquiryFilters = filters;
       const rows = state.inquiries.filter(
@@ -92,13 +96,69 @@ function memoryRepository() {
     async findInquiry(id) {
       return state.inquiries.find((item) => item.id === id) || null;
     },
+    async findInquiriesByIds(ids) {
+      const set = new Set(ids);
+      return state.inquiries.filter((item) => set.has(item.id));
+    },
+    async createInquiry(values) {
+      const item = record({
+        assignments: [],
+        notes: [],
+        followUps: [],
+        deal: null,
+        owner: null,
+        customer: null,
+        createdBy: null,
+        ...values,
+      });
+      state.inquiries.push(item);
+      return item;
+    },
+    async findActiveInquiryDuplicate({ phoneNormalized, email }) {
+      return (
+        state.inquiries.find(
+          (item) =>
+            !item.archivedAt &&
+            ((phoneNormalized && item.phoneNormalized === phoneNormalized) ||
+              (email && item.email?.toLowerCase() === email.toLowerCase())),
+        ) || null
+      );
+    },
+    async findActiveInquiryDuplicatesBatch({ phones = [], emails = [] }) {
+      const phoneSet = new Set(phones);
+      const emailSet = new Set(emails.map((item) => item.toLowerCase()));
+      const matchedPhones = new Set();
+      const matchedEmails = new Set();
+      for (const item of state.inquiries) {
+        if (item.archivedAt) continue;
+        if (item.phoneNormalized && phoneSet.has(item.phoneNormalized)) {
+          matchedPhones.add(item.phoneNormalized);
+        }
+        if (item.email && emailSet.has(item.email.toLowerCase())) {
+          matchedEmails.add(item.email.toLowerCase());
+        }
+      }
+      return { phones: matchedPhones, emails: matchedEmails };
+    },
     async updateInquiry(item, values) {
       return item.update(values);
     },
     async findActiveCustomerByEmail(email) {
+      if (!email) return null;
       return (
         state.customers.find(
-          (item) => item.email === email && !item.archivedAt,
+          (item) =>
+            item.email?.toLowerCase() === email.toLowerCase() &&
+            !item.archivedAt,
+        ) || null
+      );
+    },
+    async findActiveCustomerByPhone(phoneNormalized) {
+      if (!phoneNormalized) return null;
+      return (
+        state.customers.find(
+          (item) =>
+            item.phoneNormalized === phoneNormalized && !item.archivedAt,
         ) || null
       );
     },
@@ -211,6 +271,10 @@ function setup(options = {}) {
     isEnabled: () => true,
     async notifyInquiryAssigned(payload) {
       pushEvents.push({ type: "assigned", ...payload });
+      return { delivered: 1 };
+    },
+    async notifyLeadsAssignedBulk(payload) {
+      pushEvents.push({ type: "bulk-assigned", ...payload });
       return { delivered: 1 };
     },
     async notifyFollowUpReminder(followUp) {
@@ -387,4 +451,166 @@ test("assignment and due follow-up reminders trigger push notifications without 
     leadMinutes: 15,
   });
   assert.deepEqual(secondPass, { claimed: 0, delivered: 0 });
+});
+
+test("managers and employees can add single leads/customers without email or project details", async () => {
+  const { repository, service, pushEvents } = setup();
+  const rep1 = repository.state.users[0];
+  const rep2 = repository.state.users[1];
+
+  // Manager adds unassigned lead with phone only (no email, no summary/what they want)
+  const unassigned = await service.createLead(manager, {
+    contactName: "Omar Khaled",
+    phone: "٠١٠ ١٢٣٤ ٥٦٧٨",
+    recordType: "lead",
+  });
+  assert.equal(unassigned.inquiry.salesStatus, "unassigned");
+  assert.equal(unassigned.inquiry.email, null);
+  assert.equal(unassigned.inquiry.phone, "010 1234 5678");
+  assert.equal(unassigned.inquiry.summary, null);
+  assert.equal(unassigned.inquiry.entrySource, "manual");
+  assert.equal(unassigned.inquiry.recordType, "lead");
+
+  // Assigning that phone-only lead works and links a customer without email
+  await service.assign(manager, unassigned.inquiry.id, rep1.id);
+  assert.equal(repository.state.customers.length, 1);
+  assert.equal(repository.state.customers[0].email, null);
+  assert.equal(repository.state.customers[0].phoneNormalized, "01012345678");
+
+  // Manager adds a Customer directly assigned to rep2 with optional needs
+  const direct = await service.createLead(manager, {
+    contactName: "Nadia Mostafa",
+    phone: "+20 111 222 3333",
+    company: "Nadia Retail",
+    recordType: "customer",
+    projectType: "ecommerce",
+    summary: "Wants online ordering with WhatsApp checkout",
+    assigneeId: rep2.id,
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(direct.inquiry.recordType, "customer");
+  assert.equal(direct.inquiry.ownerId, rep2.id);
+  assert.equal(direct.inquiry.salesStatus, "assigned");
+  assert.equal(
+    pushEvents.some((e) => e.type === "assigned" && e.assigneeId === rep2.id),
+    true,
+  );
+
+  // Employee adds a lead -> auto-assigned to self, cannot assign to another rep
+  const selfLead = await service.createLead(rep1, {
+    contactName: "Self Contact",
+    phone: "01234567890",
+  });
+  assert.equal(selfLead.inquiry.ownerId, rep1.id);
+  assert.equal(selfLead.inquiry.salesStatus, "assigned");
+
+  await assert.rejects(
+    () =>
+      service.createLead(rep1, {
+        contactName: "Forbidden Assign",
+        phone: "01234567891",
+        assigneeId: rep2.id,
+      }),
+    (error) => error.code === "FORBIDDEN",
+  );
+});
+
+test("bulk import supports round-robin distribution, skips duplicates, reports invalid rows, and batches push alerts", async () => {
+  const { repository, service, pushEvents } = setup();
+  const rep1 = repository.state.users[0];
+  const rep2 = repository.state.users[1];
+
+  const result = await service.bulkCreateLeads(manager, {
+    defaultRecordType: "lead",
+    defaultLocale: "ar",
+    assignmentMode: "round-robin",
+    assigneeIds: [rep1.id, rep2.id],
+    skipDuplicates: true,
+    items: [
+      { contactName: "Lead One", phone: "01000000001", summary: "Website" },
+      { contactName: "Lead Two", phone: "01000000002" },
+      { contactName: "Lead Two Dup", phone: "010-0000-0002" },
+      { contactName: "Lead Three", phone: "01000000003", recordType: "customer" },
+      { contactName: "", phone: "01000000004" },
+      { contactName: "Bad Phone", phone: "123" },
+    ],
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(result.createdCount, 3);
+  assert.equal(result.skippedDuplicatesCount, 1);
+  assert.equal(result.invalidCount, 2);
+  assert.deepEqual(
+    result.items.map((item) => item.ownerId),
+    [rep1.id, rep2.id, rep1.id],
+  );
+  assert.equal(result.items[2].recordType, "customer");
+  assert.equal(result.items[0].entrySource, "bulk-import");
+
+  const bulkPushes = pushEvents.filter((item) => item.type === "bulk-assigned");
+  assert.equal(bulkPushes.length, 2);
+  assert.equal(
+    bulkPushes.find((item) => item.assigneeId === rep1.id).count,
+    2,
+  );
+  assert.equal(
+    bulkPushes.find((item) => item.assigneeId === rep2.id).count,
+    1,
+  );
+
+  // Sales employee cannot bulk import
+  await assert.rejects(
+    () =>
+      service.bulkCreateLeads(rep1, {
+        items: [{ contactName: "Blocked", phone: "01099999999" }],
+      }),
+    (error) => error.code === "FORBIDDEN",
+  );
+});
+
+test("bulk assign and inline lead detail updates work transactionally", async () => {
+  const { repository, service, pushEvents } = setup();
+  const rep1 = repository.state.users[0];
+
+  const a = await service.createLead(manager, {
+    contactName: "Batch A",
+    phone: "01500000001",
+  });
+  const b = await service.createLead(manager, {
+    contactName: "Batch B",
+    phone: "01500000002",
+  });
+
+  const bulkResult = await service.bulkAssign(manager, {
+    inquiryIds: [a.inquiry.id, b.inquiry.id],
+    assigneeId: rep1.id,
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(bulkResult.assignedCount, 2);
+  assert.equal(
+    pushEvents.some(
+      (item) =>
+        item.type === "bulk-assigned" &&
+        item.assigneeId === rep1.id &&
+        item.count === 2,
+    ),
+    true,
+  );
+
+  // Assigned employee can update "what they want" and switch Lead -> Customer
+  const updated = await service.updateLead(rep1, a.inquiry.id, {
+    recordType: "customer",
+    projectType: "mobile-app",
+    summary: "Confirmed iOS + Android delivery app",
+    email: "batcha@example.com",
+  });
+  assert.equal(updated.recordType, "customer");
+  assert.equal(updated.projectType, "mobile-app");
+  assert.equal(updated.summary, "Confirmed iOS + Android delivery app");
+  assert.equal(updated.email, "batcha@example.com");
+  const linkedCustomer = repository.state.customers.find(
+    (c) => c.id === updated.customer.id,
+  );
+  assert.equal(linkedCustomer.email, "batcha@example.com");
 });

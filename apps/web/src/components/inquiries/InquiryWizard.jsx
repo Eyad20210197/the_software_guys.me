@@ -58,7 +58,9 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
             });
             setDraft(recovered.draft);
             setToken(saved.token);
-            setAnswers(recovered.draft.answers || {});
+            const recoveredAnswers = { ...(recovered.draft.answers || {}) };
+            delete recoveredAnswers.budgetRange;
+            setAnswers(recoveredAnswers);
             setStep(Math.min(saved.step || 0, wizardData.wizard.steps.length));
             return;
           } catch {
@@ -217,6 +219,16 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
   const progress = reviewing
     ? 100
     : Math.round(((step + 1) / (wizard.steps.length + 1)) * 100);
+  const fieldLabels = Object.fromEntries(
+    wizard.steps
+      .flatMap((item) => item.fields)
+      .map((field) => [field.id, field.label]),
+  );
+  const isRequired = (field) =>
+    Boolean(
+      field.required ||
+        (field.id === "email" && answers.preferredContact === "email"),
+    );
 
   return (
     <main className="inquiry-page tsg-inquiry-studio">
@@ -274,7 +286,9 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
             {issues.length > 0 && (
               <ul>
                 {issues.map((issue) => (
-                  <li key={issue.path}>{issue.path}</li>
+                  <li key={issue.path}>
+                    {fieldLabels[issue.path] || issue.path}
+                  </li>
                 ))}
               </ul>
             )}
@@ -285,7 +299,9 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
           <form className="inquiry-form tsg-wizard-card" onSubmit={next}>
             {currentStep.fields
               .filter((field) => visible(field, answers))
-              .map((field) => (
+              .map((field) => {
+                const required = isRequired(field);
+                return (
                 <div
                   className={`wizard-field ${field.type === "honeypot" ? "wizard-honeypot" : ""}`}
                   key={field.id}
@@ -293,7 +309,7 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
                   {field.type !== "checkbox" && field.type !== "honeypot" && (
                     <label>
                       {field.label}
-                      {field.required && <span aria-hidden="true"> *</span>}
+                      {required && <span aria-hidden="true"> *</span>}
                     </label>
                   )}
                   {field.type === "choice" && (
@@ -311,7 +327,7 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
                             value={option.value}
                             checked={answers[field.id] === option.value}
                             onChange={() => update(field.id, option.value)}
-                            required={field.required}
+                            required={required}
                           />
                           <span>{option.label}</span>
                         </label>
@@ -322,7 +338,7 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
                     <textarea
                       value={answers[field.id] || ""}
                       onChange={(event) => update(field.id, event.target.value)}
-                      required={field.required}
+                      required={required}
                       maxLength={field.maxLength}
                       minLength={20}
                       rows={6}
@@ -335,14 +351,22 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
                       type={field.type === "honeypot" ? "text" : field.type}
                       value={answers[field.id] || ""}
                       onChange={(event) => update(field.id, event.target.value)}
-                      required={field.required}
+                      required={required}
                       maxLength={field.maxLength || 500}
+                      inputMode={field.type === "tel" ? "tel" : undefined}
+                      dir={
+                        field.type === "tel" || field.type === "email"
+                          ? "ltr"
+                          : undefined
+                      }
                       autoComplete={
                         field.type === "honeypot"
                           ? "off"
                           : field.id === "contactName"
                             ? "name"
-                            : field.id
+                            : field.id === "phone"
+                              ? "tel"
+                              : field.id
                       }
                       tabIndex={field.type === "honeypot" ? -1 : undefined}
                     />
@@ -355,13 +379,14 @@ export default function InquiryWizard({ locale, projectSlug, source, text }) {
                         onChange={(event) =>
                           update(field.id, event.target.checked)
                         }
-                        required={field.required}
+                        required={required}
                       />
                       <span>{field.label}</span>
                     </label>
                   )}
                 </div>
-              ))}
+                );
+              })}
             <div className="wizard-actions">
               {step > 0 && (
                 <button type="button" className="wizard-back" onClick={back}>

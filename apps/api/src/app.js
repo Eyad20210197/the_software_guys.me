@@ -43,6 +43,7 @@ export function createApp({
   });
   app.use(helmet());
   app.use(cors({ origin: webOrigin, credentials: true }));
+  app.use("/api/v1/staff/sales/leads/bulk", express.json({ limit: "1mb" }));
   app.use(express.json({ limit: "100kb" }));
   app.use((request, response, next) => {
     if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return next();

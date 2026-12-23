@@ -1,6 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { ApiError } from "../identity/identity.errors.js";
 import { createOpaqueToken, hashToken } from "../identity/tokens.js";
+import { cleanPhone, isValidPhone, normalizePhone } from "./phone.js";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PROJECT_TYPES = new Set([
@@ -12,14 +13,6 @@ const PROJECT_TYPES = new Set([
   "other",
 ]);
 const PROJECT_STAGES = new Set(["idea", "existing", "rebuild"]);
-const BUDGETS = new Set([
-  "under-50k",
-  "50k-100k",
-  "100k-250k",
-  "250k-plus",
-  "undecided",
-  "",
-]);
 const TIMELINES = new Set([
   "asap",
   "one-three-months",
@@ -80,21 +73,23 @@ function validateFinal(raw) {
     answers[field] = value;
   };
   requireText("contactName", 120);
-  requireText("email", 320);
   requireText("summary", 3000);
-  answers.email = answers.email.toLowerCase();
+  answers.phone = cleanPhone(answers.phone, 40);
+  if (!isValidPhone(answers.phone)) issues.push("phone");
+  answers.email = clean(answers.email, 320).toLowerCase();
   if (answers.email && !EMAIL.test(answers.email)) issues.push("email");
-  answers.phone = clean(answers.phone, 40);
   answers.company = clean(answers.company, 160);
   answers.otherProjectType = clean(answers.otherProjectType, 80);
+  delete answers.budgetRange;
   if (!PROJECT_TYPES.has(answers.projectType)) issues.push("projectType");
   if (answers.projectType === "other" && !answers.otherProjectType)
     issues.push("otherProjectType");
   if (!PROJECT_STAGES.has(answers.projectStage)) issues.push("projectStage");
-  if (!BUDGETS.has(answers.budgetRange || "")) issues.push("budgetRange");
   if (!TIMELINES.has(answers.timeline)) issues.push("timeline");
   if (!CONTACT_METHODS.has(answers.preferredContact))
     issues.push("preferredContact");
+  if (answers.preferredContact === "email" && !answers.email)
+    issues.push("email");
   if (answers.consent !== true) issues.push("consent");
   answers.marketingConsent = answers.marketingConsent === true;
   answers.consent = answers.consent === true;
@@ -251,11 +246,24 @@ export function createInquiriesService(
             "SUBMISSION_RATE_LIMITED",
             "Too many requests were submitted. Please try again later.",
           );
-        const duplicate = await repository.findRecentByEmail(
-          answers.email,
-          new Date(timestamp.getTime() - 7 * 86400000),
-          { transaction },
-        );
+        const phoneNormalized = normalizePhone(answers.phone);
+        const duplicateSince = new Date(timestamp.getTime() - 7 * 86400000);
+        const duplicate = repository.findRecentDuplicate
+          ? await repository.findRecentDuplicate(
+              {
+                phoneNormalized,
+                email: answers.email || null,
+                since: duplicateSince,
+              },
+              { transaction },
+            )
+          : answers.email
+            ? await repository.findRecentByEmail(
+                answers.email,
+                duplicateSince,
+                { transaction },
+              )
+            : null;
         const spamSignals = [];
         if (answers.website) spamSignals.push("honeypot");
         if (timestamp.getTime() - draft.startedAt.getTime() < 3000)
@@ -273,13 +281,17 @@ export function createInquiriesService(
             locale: draft.locale,
             projectId: draft.projectId,
             customerId: null,
+            createdByUserId: null,
+            recordType: "lead",
+            entrySource: "website",
             contactName: answers.contactName,
-            email: answers.email,
-            phone: answers.phone || null,
+            email: answers.email || null,
+            phone: answers.phone,
+            phoneNormalized,
             company: answers.company || null,
             projectType: answers.projectType,
             summary: answers.summary,
-            budgetRange: answers.budgetRange || null,
+            budgetRange: null,
             timeline: answers.timeline,
             preferredContact: answers.preferredContact,
             consent: true,
@@ -337,6 +349,159 @@ export function createInquiriesService(
       }
       return { id: created.id, submittedAt: created.submittedAt };
     },
+    async submitQuickCallback(input, context = {}) {
+      const contactName = clean(input.contactName, 120);
+      const phone = cleanPhone(input.phone, 40);
+      const note = clean(input.note, 500) || null;
+      const website = clean(input.website, 500);
+      const locale = input.locale === "ar" ? "ar" : "en";
+      const source = safeSource(input.source);
+
+      const issues = [];
+      if (!contactName) issues.push("contactName");
+      if (!isValidPhone(phone)) issues.push("phone");
+      if (issues.length) {
+        const error = new ApiError(
+          422,
+          "CALLBACK_INCOMPLETE",
+          "Enter your name and a valid phone number.",
+        );
+        error.issues = issues.map((path) => ({
+          path,
+          message: "Required or invalid.",
+        }));
+        throw error;
+      }
+
+      const created = await repository.transaction(async (transaction) => {
+        const timestamp = now();
+        const visitorIpHash = ipHash(context.ipAddress);
+        const recentSince = new Date(timestamp.getTime() - 3600000);
+        if (
+          (await repository.countRecentSubmissions(visitorIpHash, recentSince, {
+            transaction,
+          })) >= 5
+        ) {
+          throw new ApiError(
+            429,
+            "SUBMISSION_RATE_LIMITED",
+            "Too many requests were submitted. Please try again later.",
+          );
+        }
+
+        const phoneNormalized = normalizePhone(phone);
+        const duplicateSince = new Date(timestamp.getTime() - 7 * 86400000);
+        const duplicate = repository.findRecentDuplicate
+          ? await repository.findRecentDuplicate(
+              { phoneNormalized, email: null, since: duplicateSince },
+              { transaction },
+            )
+          : null;
+
+        const spamSignals = [];
+        if (website) spamSignals.push("honeypot");
+        const reviewStatus = spamSignals.length
+          ? "spam-review"
+          : duplicate
+            ? "suspected-duplicate"
+            : "new";
+
+        const answers = {
+          quickCallback: true,
+          contactName,
+          phone,
+          ...(note ? { note } : {}),
+        };
+
+        const draft = await repository.createDraft(
+          {
+            id: randomUUID(),
+            resumeTokenHash: hashToken(createOpaqueToken()),
+            wizardVersion: 0,
+            locale,
+            answers,
+            projectId: null,
+            ...source,
+            ipHash: visitorIpHash,
+            userAgent: clean(context.userAgent, 500) || null,
+            startedAt: timestamp,
+            lastSavedAt: timestamp,
+            expiresAt: timestamp,
+            submittedAt: timestamp,
+          },
+          { transaction },
+        );
+
+        const inquiry = await repository.createInquiry(
+          {
+            id: randomUUID(),
+            draftId: draft.id,
+            wizardVersion: null,
+            locale,
+            projectId: null,
+            customerId: null,
+            createdByUserId: null,
+            recordType: "lead",
+            entrySource: "website",
+            contactName,
+            email: null,
+            phone,
+            phoneNormalized,
+            company: null,
+            projectType: null,
+            summary: note,
+            budgetRange: null,
+            timeline: null,
+            preferredContact: "phone",
+            consent: true,
+            marketingConsent: false,
+            answers,
+            ...source,
+            sourcePath: source.sourcePath || `/${locale}`,
+            utmSource: source.utmSource || "quick-callback",
+            duplicateOfInquiryId: duplicate?.id || null,
+            duplicateScore: duplicate ? 1 : 0,
+            spamSignals,
+            reviewStatus,
+            submittedAt: timestamp,
+            archivedAt: null,
+          },
+          { transaction },
+        );
+
+        await identityService.recordAudit(
+          null,
+          {
+            action: "inquiry.quick-callback-submitted",
+            entityType: "inquiry",
+            entityId: inquiry.id,
+            metadata: { reviewStatus },
+          },
+          context,
+          { transaction },
+        );
+
+        return {
+          id: inquiry.id,
+          submittedAt: inquiry.submittedAt,
+          projectType: null,
+          reviewStatus: inquiry.reviewStatus,
+          isQuickCallback: true,
+        };
+      });
+
+      if (notificationsService && created.reviewStatus !== "spam-review") {
+        Promise.resolve()
+          .then(() => notificationsService.notifyNewInquiry(created))
+          .catch((error) =>
+            logger.error("Quick callback push dispatch failed", {
+              name: error?.name || "Error",
+            }),
+          );
+      }
+
+      return { id: created.id, submittedAt: created.submittedAt };
+    },
     async listStaff(actor) {
       if (!actor || !SALES_INTAKE_ROLES.has(actor.role))
         throw new ApiError(
@@ -356,6 +521,8 @@ export function createInquiriesService(
         timeline: item.timeline,
         preferredContact: item.preferredContact,
         locale: item.locale,
+        recordType: item.recordType || "lead",
+        entrySource: item.entrySource || "website",
         reviewStatus: item.reviewStatus,
         sourcePath: item.sourcePath,
         submittedAt: item.submittedAt,

@@ -6,8 +6,13 @@ export function initializeSalesModels(database, { User, Inquiry }) {
     {
       id: { type: DataTypes.UUID, primaryKey: true },
       name: { type: DataTypes.STRING(120), allowNull: false },
-      email: { type: DataTypes.STRING(320), allowNull: false },
+      email: { type: DataTypes.STRING(320), allowNull: true },
       phone: { type: DataTypes.STRING(40), allowNull: true },
+      phoneNormalized: {
+        type: DataTypes.STRING(40),
+        allowNull: true,
+        field: "phone_normalized",
+      },
       company: { type: DataTypes.STRING(160), allowNull: true },
       locale: { type: DataTypes.STRING(2), allowNull: false },
       ownerId: { type: DataTypes.UUID, allowNull: false, field: "owner_id" },
@@ -163,6 +168,7 @@ export function initializeSalesModels(database, { User, Inquiry }) {
   );
 
   Inquiry.belongsTo(User, { foreignKey: "ownerId", as: "owner" });
+  Inquiry.belongsTo(User, { foreignKey: "createdByUserId", as: "createdBy" });
   Inquiry.belongsTo(Customer, { foreignKey: "customerId", as: "customer" });
   Customer.belongsTo(User, { foreignKey: "ownerId", as: "owner" });
   InquiryAssignment.belongsTo(User, {

@@ -36,8 +36,12 @@ All routes below require a staff session and are prefixed with `/api/v1/staff/sa
 | Method and route                            | Access        | Outcome                            |
 | ------------------------------------------- | ------------- | ---------------------------------- |
 | `GET /users`                                | Admin/manager | Active sales assignees             |
-| `GET /inquiries`                            | Sales roles   | Filtered, paginated scoped inbox   |
-| `GET /inquiries/:id`                        | Scoped        | Inquiry/customer/activity detail   |
+| `POST /leads`                               | Sales roles   | Add a single customer or lead (employees auto-assign to self) |
+| `POST /leads/bulk`                          | Admin/manager | Bulk import customers/leads (up to 500, optional single or round-robin assignment) |
+| `POST /inquiries/bulk-assign`               | Admin/manager | Transactional bulk assignment      |
+| `GET /inquiries`                            | Sales roles   | Filtered, paginated scoped customers & leads list |
+| `GET /inquiries/:id`                        | Scoped        | Customer/lead/activity detail      |
+| `PATCH /inquiries/:id`                      | Scoped        | Update contact details, type, or optional project needs |
 | `POST /inquiries/:id/assign`                | Admin/manager | Transactional assign/reassign      |
 | `POST /inquiries/:id/notes`                 | Scoped        | Add an attributed timeline note    |
 | `POST /inquiries/:id/follow-ups`            | Scoped        | Schedule a follow-up               |

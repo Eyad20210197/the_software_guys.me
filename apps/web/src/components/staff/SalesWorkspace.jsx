@@ -5,18 +5,39 @@ import {
   Check,
   CircleDollarSign,
   Clock3,
+  FileSpreadsheet,
   LoaderCircle,
+  Mail,
+  MessageCircle,
   MessageSquarePlus,
+  Pencil,
+  Phone,
   RefreshCw,
   RotateCcw,
+  UserPlus,
   UserRoundCheck,
-  Users,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../../lib/api-client.js";
+import AddCustomerLeadModal from "./AddCustomerLeadModal.jsx";
+import BulkImportCustomersModal from "./BulkImportCustomersModal.jsx";
 
-const emptyFollowUp = { kind: "email", dueAt: "", notes: "" };
+const emptyFollowUp = { kind: "whatsapp", dueAt: "", notes: "" };
 const emptyDeal = { title: "", valueAmount: "", currency: "EGP" };
+const PROJECT_TYPE_OPTIONS = [
+  "website",
+  "web-app",
+  "mobile-app",
+  "ecommerce",
+  "automation",
+  "other",
+];
+const TIMELINE_OPTIONS = [
+  "asap",
+  "one-three-months",
+  "three-six-months",
+  "exploring",
+];
 
 function dateTime(value, locale) {
   if (!value) return "—";
@@ -26,18 +47,56 @@ function dateTime(value, locale) {
   }).format(new Date(value));
 }
 
-export default function SalesWorkspace({ locale, text, user, initialTab = "inquiries" }) {
+function whatsappHref(phone) {
+  if (!phone) return null;
+  let digits = phone.replace(/\D/g, "");
+  if (!digits) return null;
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  else if (digits.length === 11 && digits.startsWith("01")) digits = `2${digits}`;
+  return `https://wa.me/${digits}`;
+}
+
+function buildEditForm(record) {
+  return {
+    contactName: record.contactName || "",
+    phone: record.phone || "",
+    email: record.email || "",
+    company: record.company || "",
+    recordType: record.recordType || "lead",
+    projectType: record.projectType || "",
+    otherProjectType: record.otherProjectType || "",
+    summary: record.summary || "",
+    timeline: record.timeline || "",
+  };
+}
+
+export default function SalesWorkspace({
+  locale,
+  text,
+  user,
+  initialTab = "customers",
+}) {
   const manager = ["platform-admin", "sales-manager"].includes(user.role);
-  const [tab, setTab] = useState(initialTab);
+  const [tab, setTab] = useState(
+    initialTab === "inquiries" ? "customers" : initialTab,
+  );
   const [inquiries, setInquiries] = useState([]);
   const [followUps, setFollowUps] = useState([]);
   const [deals, setDeals] = useState([]);
-  const [customers, setCustomers] = useState([]);
   const [assignees, setAssignees] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [editingDetails, setEditingDetails] = useState(false);
+  const [editForm, setEditForm] = useState(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [showBulkModal, setShowBulkModal] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkAssigneeId, setBulkAssigneeId] = useState("");
   const [filters, setFilters] = useState({
     search: "",
     status: "",
+    recordType: "",
+    entrySource: "",
+    ownerId: "",
     archived: false,
   });
   const [loading, setLoading] = useState(true);
@@ -55,25 +114,29 @@ export default function SalesWorkspace({ locale, text, user, initialTab = "inqui
     try {
       const query = new URLSearchParams({
         page: "1",
-        pageSize: "50",
+        pageSize: "100",
         archived: String(filters.archived),
       });
       if (filters.search) query.set("search", filters.search);
       if (filters.status) query.set("status", filters.status);
+      if (filters.recordType) query.set("recordType", filters.recordType);
+      if (filters.entrySource) query.set("entrySource", filters.entrySource);
+      if (manager && filters.ownerId) query.set("ownerId", filters.ownerId);
       const lifecycleQuery = `?archived=${filters.archived}`;
       const requests = [
         apiRequest(`/staff/sales/inquiries?${query}`),
         apiRequest("/staff/sales/follow-ups"),
         apiRequest(`/staff/sales/deals${lifecycleQuery}`),
-        apiRequest(`/staff/sales/customers${lifecycleQuery}`),
       ];
       if (manager) requests.push(apiRequest("/staff/sales/users"));
-      const [inquiryData, followUpData, dealData, customerData, userData] =
+      const [inquiryData, followUpData, dealData, userData] =
         await Promise.all(requests);
       setInquiries(inquiryData.items);
+      setSelectedIds((current) =>
+        current.filter((id) => inquiryData.items.some((item) => item.id === id)),
+      );
       setFollowUps(followUpData.followUps);
       setDeals(dealData.deals);
-      setCustomers(customerData.customers);
       if (userData) setAssignees(userData.users);
     } catch (value) {
       setError(value.message || text.loadError);
@@ -93,6 +156,8 @@ export default function SalesWorkspace({ locale, text, user, initialTab = "inqui
       const data = await apiRequest(`/staff/sales/inquiries/${id}`);
       setSelected(data.inquiry);
       setAssigneeId(data.inquiry.ownerId || "");
+      setEditingDetails(false);
+      setEditForm(buildEditForm(data.inquiry));
     } catch (value) {
       setError(value.message);
     } finally {
@@ -120,6 +185,49 @@ export default function SalesWorkspace({ locale, text, user, initialTab = "inqui
       { method: "POST", body: JSON.stringify({ assigneeId }) },
       text.assigned,
     );
+  }
+  async function runBulkAssign() {
+    if (!selectedIds.length || !bulkAssigneeId) return;
+    await mutate(
+      "/staff/sales/inquiries/bulk-assign",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          inquiryIds: selectedIds,
+          assigneeId: bulkAssigneeId,
+        }),
+      },
+      text.bulkAssigned,
+      false,
+    );
+    setSelectedIds([]);
+    setBulkAssigneeId("");
+  }
+  async function saveDetails(event) {
+    event.preventDefault();
+    if (!selected || !editForm) return;
+    await mutate(
+      `/staff/sales/inquiries/${selected.id}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          contactName: editForm.contactName.trim(),
+          phone: editForm.phone.trim() || undefined,
+          email: editForm.email.trim() || null,
+          company: editForm.company.trim() || null,
+          recordType: editForm.recordType,
+          projectType: editForm.projectType || null,
+          otherProjectType:
+            editForm.projectType === "other"
+              ? editForm.otherProjectType.trim() || null
+              : null,
+          summary: editForm.summary.trim() || null,
+          timeline: editForm.timeline || null,
+        }),
+      },
+      text.updated,
+    );
+    setEditingDetails(false);
   }
   async function addNote(event) {
     event.preventDefault();
@@ -162,7 +270,23 @@ export default function SalesWorkspace({ locale, text, user, initialTab = "inqui
     setDeal(emptyDeal);
   }
 
+  function toggleSelection(id) {
+    setSelectedIds((current) =>
+      current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id],
+    );
+  }
+
+  function toggleSelectAll() {
+    if (!inquiries.length) return;
+    if (selectedIds.length === inquiries.length) setSelectedIds([]);
+    else setSelectedIds(inquiries.map((item) => item.id));
+  }
+
   const stages = ["discovery", "proposal", "negotiation", "won", "lost"];
+  const selectedWhatsapp = selected ? whatsappHref(selected.phone) : null;
+
   return (
     <section className="sales-workspace" id="sales">
       <header className="sales-heading">
@@ -170,13 +294,40 @@ export default function SalesWorkspace({ locale, text, user, initialTab = "inqui
           <h2>{text.title}</h2>
           <p>{text.intro}</p>
         </div>
-        <button type="button" onClick={load} disabled={loading}>
-          <RefreshCw className={loading ? "spin" : ""} size={17} />
-          {text.refresh}
-        </button>
+        <div className="sales-heading-actions">
+          <button
+            type="button"
+            className="sales-btn-primary"
+            onClick={() => {
+              setNotice("");
+              setError("");
+              setShowAddModal(true);
+            }}
+          >
+            <UserPlus size={16} />
+            {text.addContact}
+          </button>
+          {manager && (
+            <button
+              type="button"
+              onClick={() => {
+                setNotice("");
+                setError("");
+                setShowBulkModal(true);
+              }}
+            >
+              <FileSpreadsheet size={16} />
+              {text.bulkImport}
+            </button>
+          )}
+          <button type="button" onClick={load} disabled={loading}>
+            <RefreshCw className={loading ? "spin" : ""} size={16} />
+            {text.refresh}
+          </button>
+        </div>
       </header>
       <nav className="sales-tabs" aria-label={text.title}>
-        {["inquiries", "followUps", "pipeline", "customers"].map((value) => (
+        {["customers", "followUps", "pipeline"].map((value) => (
           <button
             type="button"
             className={tab === value ? "active" : ""}
@@ -199,8 +350,8 @@ export default function SalesWorkspace({ locale, text, user, initialTab = "inqui
         </div>
       ) : (
         <>
-          {tab === "inquiries" && (
-            <div id="inquiries">
+          {tab === "customers" && (
+            <div id="customers">
               <div className="sales-filters">
                 <input
                   value={filters.search}
@@ -212,6 +363,38 @@ export default function SalesWorkspace({ locale, text, user, initialTab = "inqui
                   }
                   placeholder={text.search}
                 />
+                <select
+                  value={filters.recordType}
+                  onChange={(event) =>
+                    setFilters((current) => ({
+                      ...current,
+                      recordType: event.target.value,
+                    }))
+                  }
+                >
+                  <option value="">{text.allTypes}</option>
+                  {["lead", "customer"].map((value) => (
+                    <option value={value} key={value}>
+                      {text.recordTypes[value]}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={filters.entrySource}
+                  onChange={(event) =>
+                    setFilters((current) => ({
+                      ...current,
+                      entrySource: event.target.value,
+                    }))
+                  }
+                >
+                  <option value="">{text.allSources}</option>
+                  {["website", "manual", "bulk-import"].map((value) => (
+                    <option value={value} key={value}>
+                      {text.entrySources[value]}
+                    </option>
+                  ))}
+                </select>
                 <select
                   value={filters.status}
                   onChange={(event) =>
@@ -231,45 +414,153 @@ export default function SalesWorkspace({ locale, text, user, initialTab = "inqui
                   )}
                 </select>
                 {manager && (
+                  <select
+                    value={filters.ownerId}
+                    onChange={(event) =>
+                      setFilters((current) => ({
+                        ...current,
+                        ownerId: event.target.value,
+                      }))
+                    }
+                  >
+                    <option value="">{text.allOwners}</option>
+                    {assignees.map((member) => (
+                      <option value={member.id} key={member.id}>
+                        {member.displayName}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {manager && (
                   <label>
                     <input
                       type="checkbox"
                       checked={filters.archived}
-                      onChange={(event) =>
+                      onChange={(event) => {
+                        setSelectedIds([]);
                         setFilters((current) => ({
                           ...current,
                           archived: event.target.checked,
-                        }))
-                      }
+                        }));
+                      }}
                     />
                     {text.archived}
                   </label>
                 )}
               </div>
+
+              {manager && !filters.archived && inquiries.length > 0 && (
+                <div className="sales-bulk-bar">
+                  <button
+                    type="button"
+                    className="sales-select-toggle"
+                    onClick={toggleSelectAll}
+                  >
+                    {selectedIds.length === inquiries.length
+                      ? text.clearSelection
+                      : text.selectAll}
+                  </button>
+                  {selectedIds.length > 0 && (
+                    <div className="sales-bulk-assign-controls">
+                      <span className="sales-selected-badge">
+                        {selectedIds.length} {text.selectedCount}
+                      </span>
+                      <select
+                        value={bulkAssigneeId}
+                        onChange={(event) =>
+                          setBulkAssigneeId(event.target.value)
+                        }
+                      >
+                        <option value="">{text.chooseAssignee}</option>
+                        {assignees.map((member) => (
+                          <option value={member.id} key={member.id}>
+                            {member.displayName} · {text.roles[member.role]}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="sales-btn-primary"
+                        disabled={!bulkAssigneeId || busy}
+                        onClick={runBulkAssign}
+                      >
+                        <UserRoundCheck size={15} />
+                        {text.assignSelected}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {!inquiries.length ? (
                 <p className="sales-empty">{text.emptyInquiries}</p>
               ) : (
                 <div className="sales-inquiry-list">
-                  {inquiries.map((item) => (
-                    <button
-                      type="button"
-                      onClick={() => openInquiry(item.id)}
-                      key={item.id}
-                    >
-                      <span className={`sales-status ${item.salesStatus}`}>
-                        {text.statuses[item.salesStatus]}
-                      </span>
-                      <strong>{item.contactName}</strong>
-                      <small>{item.company || item.email}</small>
-                      <p>{item.summary}</p>
-                      <footer>
-                        <span>
-                          {item.owner?.displayName || text.unassigned}
-                        </span>
-                        <time>{dateTime(item.submittedAt, locale)}</time>
-                      </footer>
-                    </button>
-                  ))}
+                  {inquiries.map((item) => {
+                    const checked = selectedIds.includes(item.id);
+                    return (
+                      <article
+                        className={`sales-lead-card ${checked ? "is-selected" : ""}`}
+                        key={item.id}
+                      >
+                        {manager && !filters.archived && (
+                          <label className="sales-card-check">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleSelection(item.id)}
+                              aria-label={item.contactName}
+                            />
+                          </label>
+                        )}
+                        <button
+                          type="button"
+                          className="sales-card-body"
+                          onClick={() => openInquiry(item.id)}
+                        >
+                          <div className="sales-card-badges">
+                            <span className={`sales-status ${item.salesStatus}`}>
+                              {text.statuses[item.salesStatus]}
+                            </span>
+                            <span
+                              className={`sales-type-badge ${item.recordType || "lead"}`}
+                            >
+                              {text.recordTypes[item.recordType || "lead"]}
+                            </span>
+                            <span className="sales-source-badge">
+                              {text.entrySources[item.entrySource || "website"]}
+                            </span>
+                          </div>
+                          <strong>{item.contactName}</strong>
+                          <small className="sales-card-contact">
+                            {item.phone && <span dir="ltr">{item.phone}</span>}
+                            {item.company && <span> · {item.company}</span>}
+                            {!item.company && item.email && (
+                              <span dir="ltr"> · {item.email}</span>
+                            )}
+                          </small>
+                          {item.summary ? (
+                            <p>{item.summary}</p>
+                          ) : item.projectType ? (
+                            <p>
+                              {text.projectTypes[item.projectType] ||
+                                item.projectType}
+                            </p>
+                          ) : (
+                            <p className="sales-card-muted">
+                              {text.noNeedsYet}
+                            </p>
+                          )}
+                          <footer>
+                            <span>
+                              {item.owner?.displayName || text.unassigned}
+                            </span>
+                            <time>{dateTime(item.submittedAt, locale)}</time>
+                          </footer>
+                        </button>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -399,53 +690,42 @@ export default function SalesWorkspace({ locale, text, user, initialTab = "inqui
               </div>
             </>
           )}
-          {tab === "customers" && (
-            <>
-              <SalesArchiveToggle
-                manager={manager}
-                filters={filters}
-                setFilters={setFilters}
-                text={text}
-              />
-              <div className="customer-grid">
-                {!customers.length ? (
-                  <p className="sales-empty">{text.emptyCustomers}</p>
-                ) : (
-                  customers.map((item) => (
-                    <article key={item.id}>
-                      <Users size={20} />
-                      <h3>{item.name}</h3>
-                      <p>{item.company || text.noCompany}</p>
-                      <a href={`mailto:${item.email}`}>{item.email}</a>
-                      {item.phone && (
-                        <a href={`tel:${item.phone}`}>{item.phone}</a>
-                      )}
-                      <small>{item.owner?.displayName}</small>
-                      {manager && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            mutate(
-                              `/staff/sales/customers/${item.id}/${item.archivedAt ? "restore" : "archive"}`,
-                              { method: "POST" },
-                              item.archivedAt
-                                ? text.customerRestored
-                                : text.customerArchived,
-                              false,
-                            )
-                          }
-                        >
-                          {item.archivedAt ? text.restore : text.archive}
-                        </button>
-                      )}
-                    </article>
-                  ))
-                )}
-              </div>
-            </>
-          )}
         </>
       )}
+
+      {showAddModal && (
+        <AddCustomerLeadModal
+          locale={locale}
+          text={text}
+          manager={manager}
+          assignees={assignees}
+          onClose={() => setShowAddModal(false)}
+          onCreated={async (result) => {
+            setShowAddModal(false);
+            setNotice(
+              result.duplicateWarning
+                ? text.contactCreatedDuplicate
+                : text.contactCreated,
+            );
+            setTab("customers");
+            await load();
+          }}
+        />
+      )}
+
+      {showBulkModal && (
+        <BulkImportCustomersModal
+          locale={locale}
+          text={text}
+          assignees={assignees}
+          onClose={() => setShowBulkModal(false)}
+          onImported={async () => {
+            setTab("customers");
+            await load();
+          }}
+        />
+      )}
+
       {selected && (
         <div
           className="sales-modal-backdrop"
@@ -462,43 +742,315 @@ export default function SalesWorkspace({ locale, text, user, initialTab = "inqui
           >
             <header>
               <div>
-                <span className={`sales-status ${selected.salesStatus}`}>
-                  {text.statuses[selected.salesStatus]}
-                </span>
+                <div className="sales-card-badges">
+                  <span className={`sales-status ${selected.salesStatus}`}>
+                    {text.statuses[selected.salesStatus]}
+                  </span>
+                  <span
+                    className={`sales-type-badge ${selected.recordType || "lead"}`}
+                  >
+                    {text.recordTypes[selected.recordType || "lead"]}
+                  </span>
+                  <span className="sales-source-badge">
+                    {text.entrySources[selected.entrySource || "website"]}
+                  </span>
+                </div>
                 <h2 id="sales-detail-title">{selected.contactName}</h2>
-                <p>{selected.company || selected.email}</p>
+                <p>
+                  {selected.company ||
+                    selected.phone ||
+                    selected.email ||
+                    text.noCompany}
+                </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                aria-label={text.close}
-              >
-                ×
-              </button>
+              <div className="sales-detail-head-actions">
+                <button
+                  type="button"
+                  className="sales-edit-toggle"
+                  onClick={() => {
+                    setEditForm(buildEditForm(selected));
+                    setEditingDetails((value) => !value);
+                  }}
+                >
+                  <Pencil size={15} />
+                  {editingDetails ? text.cancel : text.editDetails}
+                </button>
+                <button
+                  type="button"
+                  className="sales-detail-close"
+                  onClick={() => setSelected(null)}
+                  aria-label={text.close}
+                >
+                  ×
+                </button>
+              </div>
             </header>
-            <div className="sales-detail-summary">
-              <p>{selected.summary}</p>
-              <dl>
-                <div>
-                  <dt>{text.email}</dt>
-                  <dd>
-                    <a href={`mailto:${selected.email}`}>{selected.email}</a>
-                  </dd>
+
+            {editingDetails && editForm ? (
+              <form className="sales-edit-form" onSubmit={saveDetails}>
+                <div className="sales-segment">
+                  {["lead", "customer"].map((type) => (
+                    <label
+                      key={type}
+                      className={editForm.recordType === type ? "active" : ""}
+                    >
+                      <input
+                        type="radio"
+                        name="editRecordType"
+                        value={type}
+                        checked={editForm.recordType === type}
+                        onChange={() =>
+                          setEditForm((current) => ({
+                            ...current,
+                            recordType: type,
+                          }))
+                        }
+                      />
+                      <span>{text.recordTypes[type]}</span>
+                    </label>
+                  ))}
                 </div>
-                <div>
-                  <dt>{text.phone}</dt>
-                  <dd>{selected.phone || "—"}</dd>
+                <div className="sales-form-grid">
+                  <label>
+                    <span>{text.name} *</span>
+                    <input
+                      required
+                      maxLength={120}
+                      value={editForm.contactName}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          contactName: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    <span>{text.phone} *</span>
+                    <input
+                      type="tel"
+                      dir="ltr"
+                      required={Boolean(selected.phone)}
+                      maxLength={40}
+                      value={editForm.phone}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          phone: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    <span>{text.emailOptional}</span>
+                    <input
+                      type="email"
+                      dir="ltr"
+                      maxLength={320}
+                      value={editForm.email}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          email: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    <span>{text.company}</span>
+                    <input
+                      maxLength={160}
+                      value={editForm.company}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          company: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                  <label>
+                    <span>{text.projectType}</span>
+                    <select
+                      value={editForm.projectType}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          projectType: event.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">{text.notSpecified}</option>
+                      {PROJECT_TYPE_OPTIONS.map((value) => (
+                        <option value={value} key={value}>
+                          {text.projectTypes[value]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span>{text.timeline}</span>
+                    <select
+                      value={editForm.timeline}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          timeline: event.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">{text.notSpecified}</option>
+                      {TIMELINE_OPTIONS.map((value) => (
+                        <option value={value} key={value}>
+                          {text.timelines[value]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                 </div>
-                <div>
-                  <dt>{text.budget}</dt>
-                  <dd>{selected.budgetRange || "—"}</dd>
+                {editForm.projectType === "other" && (
+                  <label>
+                    <span>{text.otherProjectType}</span>
+                    <input
+                      maxLength={80}
+                      value={editForm.otherProjectType}
+                      onChange={(event) =>
+                        setEditForm((current) => ({
+                          ...current,
+                          otherProjectType: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                )}
+                <label>
+                  <span>{text.wantsLabel}</span>
+                  <textarea
+                    rows={3}
+                    maxLength={3000}
+                    value={editForm.summary}
+                    onChange={(event) =>
+                      setEditForm((current) => ({
+                        ...current,
+                        summary: event.target.value,
+                      }))
+                    }
+                    placeholder={text.wantsPlaceholder}
+                  />
+                </label>
+                <div className="sales-dialog-actions">
+                  <button
+                    type="button"
+                    className="sales-btn-secondary"
+                    onClick={() => setEditingDetails(false)}
+                    disabled={busy}
+                  >
+                    {text.cancel}
+                  </button>
+                  <button
+                    type="submit"
+                    className="sales-btn-primary"
+                    disabled={busy}
+                  >
+                    {text.saveChanges}
+                  </button>
                 </div>
-                <div>
-                  <dt>{text.timeline}</dt>
-                  <dd>{selected.timeline}</dd>
-                </div>
-              </dl>
-            </div>
+              </form>
+            ) : (
+              <div className="sales-detail-summary">
+                {selected.summary ? (
+                  <p>{selected.summary}</p>
+                ) : (
+                  <p className="sales-card-muted">{text.noNeedsYet}</p>
+                )}
+                {selected.phone && (
+                  <div className="sales-quick-contact-row">
+                    <a
+                      className="sales-quick-link"
+                      href={`tel:${selected.phone}`}
+                    >
+                      <Phone size={15} />
+                      {text.callAction}
+                    </a>
+                    {selectedWhatsapp && (
+                      <a
+                        className="sales-quick-link is-whatsapp"
+                        href={selectedWhatsapp}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <MessageCircle size={15} />
+                        {text.whatsappAction}
+                      </a>
+                    )}
+                    {selected.email && (
+                      <a
+                        className="sales-quick-link"
+                        href={`mailto:${selected.email}`}
+                      >
+                        <Mail size={15} />
+                        {text.email}
+                      </a>
+                    )}
+                  </div>
+                )}
+                <dl>
+                  <div>
+                    <dt>{text.phone}</dt>
+                    <dd dir="ltr">
+                      {selected.phone ? (
+                        <a href={`tel:${selected.phone}`}>{selected.phone}</a>
+                      ) : (
+                        "—"
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{text.email}</dt>
+                    <dd dir="ltr">
+                      {selected.email ? (
+                        <a href={`mailto:${selected.email}`}>{selected.email}</a>
+                      ) : (
+                        "—"
+                      )}
+                    </dd>
+                  </div>
+                  {selected.projectType && (
+                    <div>
+                      <dt>{text.projectType}</dt>
+                      <dd>
+                        {text.projectTypes[selected.projectType] ||
+                          selected.projectType}
+                        {selected.otherProjectType
+                          ? ` — ${selected.otherProjectType}`
+                          : ""}
+                      </dd>
+                    </div>
+                  )}
+                  {selected.timeline && (
+                    <div>
+                      <dt>{text.timeline}</dt>
+                      <dd>
+                        {text.timelines[selected.timeline] || selected.timeline}
+                      </dd>
+                    </div>
+                  )}
+                  {selected.budgetRange && (
+                    <div>
+                      <dt>{text.budget}</dt>
+                      <dd>{selected.budgetRange}</dd>
+                    </div>
+                  )}
+                  {selected.createdBy && (
+                    <div>
+                      <dt>{text.addedBy}</dt>
+                      <dd>{selected.createdBy.displayName}</dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            )}
+
             {manager && (
               <div className="sales-assign">
                 <select
@@ -653,8 +1205,12 @@ export default function SalesWorkspace({ locale, text, user, initialTab = "inqui
             )}
             <div className="sales-activity">
               <h3>{text.activity}</h3>
-              {![...(selected.assignments || []), ...(selected.notes || [])]
-                .length ? (
+              {![
+                ...(selected.assignments || []),
+                ...(selected.notes || []),
+                ...(selected.followUps || []),
+                ...(selected.deal?.stageHistory || []),
+              ].length ? (
                 <p>{text.noActivity}</p>
               ) : (
                 <>

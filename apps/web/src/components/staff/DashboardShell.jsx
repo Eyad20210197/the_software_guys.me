@@ -7,7 +7,7 @@ import {
   Award,
   BriefcaseBusiness,
   BarChart3,
-  FileText,
+  Contact,
   FolderKanban,
   LayoutDashboard,
   LoaderCircle,
@@ -31,20 +31,20 @@ const navigation = {
     "overview",
     "projects",
     "brands",
-    "inquiries",
+    "customers",
     "sales",
     "users",
     "reports",
   ],
   "marketing-manager": ["overview", "projects", "brands", "reports"],
-  "sales-manager": ["overview", "inquiries", "sales", "reports"],
-  "sales-employee": ["overview", "inquiries", "sales", "reports"],
+  "sales-manager": ["overview", "customers", "sales", "reports"],
+  "sales-employee": ["overview", "customers", "sales", "reports"],
 };
 const icons = {
   overview: LayoutDashboard,
   projects: FolderKanban,
   brands: Award,
-  inquiries: FileText,
+  customers: Contact,
   sales: BriefcaseBusiness,
   users: Users,
   reports: BarChart3,
@@ -79,7 +79,8 @@ export default function DashboardShell({ locale, dictionary }) {
     if (!user) return undefined;
     const allowed = navigation[user.role] || ["overview"];
     const syncSection = () => {
-      const requested = window.location.hash.slice(1);
+      const rawHash = window.location.hash.slice(1);
+      const requested = rawHash === "inquiries" ? "customers" : rawHash;
       setActiveSection(allowed.includes(requested) ? requested : "overview");
     };
     syncSection();
@@ -233,13 +234,13 @@ export default function DashboardShell({ locale, dictionary }) {
         {activeSection === "brands" && (
           <BrandsManagement dictionary={dictionary} />
         )}
-        {["inquiries", "sales"].includes(activeSection) && (
+        {["customers", "sales"].includes(activeSection) && (
           <SalesWorkspace
             key={activeSection}
             locale={locale}
             text={dictionary.sales}
             user={user}
-            initialTab={activeSection === "inquiries" ? "inquiries" : "pipeline"}
+            initialTab={activeSection === "customers" ? "customers" : "pipeline"}
           />
         )}
         {activeSection === "users" && (
