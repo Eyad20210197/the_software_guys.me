@@ -62,3 +62,17 @@ test("CSV templates parse back into valid rows in both locales", () => {
     );
   }
 });
+
+test("strips invisible iOS/WhatsApp directional marks and unicode dashes from phone numbers", () => {
+  const input = [
+    "Name,Phone",
+    "Karim Adel,\u202A+20 100–123—4567\u202C",
+    "Maha Nabil,\u200E011 9876 5432\u200F",
+  ].join("\n");
+  const { rows } = parseLeadsText(input);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].valid, true);
+  assert.equal(rows[0].phone, "+20 100-123-4567");
+  assert.equal(rows[1].valid, true);
+  assert.equal(rows[1].phone, "011 9876 5432");
+});

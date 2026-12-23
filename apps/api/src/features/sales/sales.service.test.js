@@ -461,12 +461,12 @@ test("managers and employees can add single leads/customers without email or pro
   // Manager adds unassigned lead with phone only (no email, no summary/what they want)
   const unassigned = await service.createLead(manager, {
     contactName: "Omar Khaled",
-    phone: "٠١٠ ١٢٣٤ ٥٦٧٨",
+    phone: "\u202A٠١٠ ١٢٣٤–٥٦٧٨\u202C",
     recordType: "lead",
   });
   assert.equal(unassigned.inquiry.salesStatus, "unassigned");
   assert.equal(unassigned.inquiry.email, null);
-  assert.equal(unassigned.inquiry.phone, "010 1234 5678");
+  assert.equal(unassigned.inquiry.phone, "010 1234-5678");
   assert.equal(unassigned.inquiry.summary, null);
   assert.equal(unassigned.inquiry.entrySource, "manual");
   assert.equal(unassigned.inquiry.recordType, "lead");

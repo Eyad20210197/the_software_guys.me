@@ -33,6 +33,27 @@ const initialForm = {
   assigneeId: "",
 };
 
+function formatLeadApiError(value, text) {
+  if (Array.isArray(value?.issues) && value.issues.length) {
+    const details = value.issues
+      .map((issue) => {
+        if (issue.path === "phone" && text.rowIssues?.phone) {
+          return text.rowIssues.phone;
+        }
+        if (issue.path === "email" && text.rowIssues?.email) {
+          return text.rowIssues.email;
+        }
+        if (issue.path === "contactName" && text.rowIssues?.name) {
+          return text.rowIssues.name;
+        }
+        return issue.message;
+      })
+      .filter(Boolean);
+    if (details.length) return details.join(" · ");
+  }
+  return value?.message || text.actionError;
+}
+
 export default function AddCustomerLeadModal({
   locale,
   text,
@@ -77,7 +98,7 @@ export default function AddCustomerLeadModal({
       });
       onCreated(result);
     } catch (value) {
-      setError(value.message || text.actionError);
+      setError(formatLeadApiError(value, text));
     } finally {
       setBusy(false);
     }
@@ -114,7 +135,11 @@ export default function AddCustomerLeadModal({
           </button>
         </header>
 
-        <form className="sales-dialog-form" onSubmit={submit}>
+        <form
+          id="add-customer-lead-form"
+          className="sales-dialog-form"
+          onSubmit={submit}
+        >
           {error && (
             <p className="form-error" role="alert">
               {error}
@@ -150,7 +175,6 @@ export default function AddCustomerLeadModal({
                 value={form.contactName}
                 onChange={(event) => update("contactName", event.target.value)}
                 placeholder={text.namePlaceholder}
-                autoFocus
               />
             </label>
             <label>
@@ -257,7 +281,7 @@ export default function AddCustomerLeadModal({
                 <option value="">{text.leaveUnassigned}</option>
                 {assignees.map((member) => (
                   <option value={member.id} key={member.id}>
-                    {member.displayName} · {text.roles[member.role]}
+                    {member.displayName} · {text.roles[member.role] || member.role}
                   </option>
                 ))}
               </select>
@@ -265,26 +289,27 @@ export default function AddCustomerLeadModal({
           ) : (
             <p className="sales-hint">{text.selfAssignedHint}</p>
           )}
-
-          <div className="sales-dialog-actions">
-            <button
-              type="button"
-              className="sales-btn-secondary"
-              onClick={onClose}
-              disabled={busy}
-            >
-              {text.cancel}
-            </button>
-            <button
-              type="submit"
-              className="sales-btn-primary"
-              disabled={busy}
-            >
-              {busy ? <LoaderCircle className="spin" size={16} /> : <UserPlus size={16} />}
-              {busy ? text.saving : text.saveContact}
-            </button>
-          </div>
         </form>
+
+        <footer className="sales-dialog-actions">
+          <button
+            type="button"
+            className="sales-btn-secondary"
+            onClick={onClose}
+            disabled={busy}
+          >
+            {text.cancel}
+          </button>
+          <button
+            type="submit"
+            form="add-customer-lead-form"
+            className="sales-btn-primary"
+            disabled={busy}
+          >
+            {busy ? <LoaderCircle className="spin" size={16} /> : <UserPlus size={16} />}
+            {busy ? text.saving : text.saveContact}
+          </button>
+        </footer>
       </section>
     </div>
   );

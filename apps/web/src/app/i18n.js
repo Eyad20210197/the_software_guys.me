@@ -764,6 +764,7 @@ const dictionaries = {
       followUpActivity: "متابعة",
       stageActivity: "مرحلة الصفقة",
       roles: {
+        "platform-admin": "مدير المنصة",
         "sales-manager": "مدير مبيعات",
         "sales-employee": "موظف مبيعات",
       },
@@ -1550,6 +1551,7 @@ const dictionaries = {
       followUpActivity: "Follow-up",
       stageActivity: "Deal stage",
       roles: {
+        "platform-admin": "Platform administrator",
         "sales-manager": "Sales manager",
         "sales-employee": "Sales employee",
       },

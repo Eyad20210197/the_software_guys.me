@@ -474,7 +474,7 @@ export default function SalesWorkspace({
                         <option value="">{text.chooseAssignee}</option>
                         {assignees.map((member) => (
                           <option value={member.id} key={member.id}>
-                            {member.displayName} · {text.roles[member.role]}
+                            {member.displayName} · {text.roles[member.role] || member.role}
                           </option>
                         ))}
                       </select>
@@ -1060,7 +1060,7 @@ export default function SalesWorkspace({
                   <option value="">{text.chooseAssignee}</option>
                   {assignees.map((item) => (
                     <option value={item.id} key={item.id}>
-                      {item.displayName} · {text.roles[item.role]}
+                      {item.displayName} · {text.roles[item.role] || item.role}
                     </option>
                   ))}
                 </select>

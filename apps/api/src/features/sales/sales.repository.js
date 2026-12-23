@@ -2,6 +2,7 @@ import { Op } from "sequelize";
 import { normalizePhone } from "../inquiries/phone.js";
 
 const userAttributes = ["id", "displayName", "email", "role"];
+const assignableRoles = ["platform-admin", "sales-manager", "sales-employee"];
 
 export function createSalesRepository(database, models) {
   const {
@@ -31,7 +32,7 @@ export function createSalesRepository(database, models) {
       return User.findAll({
         attributes: userAttributes,
         where: {
-          role: { [Op.in]: ["sales-manager", "sales-employee"] },
+          role: { [Op.in]: assignableRoles },
           isActive: true,
         },
         order: [["displayName", "ASC"]],
@@ -42,7 +43,7 @@ export function createSalesRepository(database, models) {
         attributes: userAttributes,
         where: {
           id,
-          role: { [Op.in]: ["sales-manager", "sales-employee"] },
+          role: { [Op.in]: assignableRoles },
           isActive: true,
         },
         ...options,
@@ -54,7 +55,7 @@ export function createSalesRepository(database, models) {
         attributes: userAttributes,
         where: {
           id: { [Op.in]: ids },
-          role: { [Op.in]: ["sales-manager", "sales-employee"] },
+          role: { [Op.in]: assignableRoles },
           isActive: true,
         },
         ...options,

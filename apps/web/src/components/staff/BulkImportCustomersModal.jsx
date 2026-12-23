@@ -180,7 +180,10 @@ export default function BulkImportCustomersModal({
       setSummaryResult(result);
       onImported(result);
     } catch (value) {
-      setError(value.message || text.actionError);
+      const issueText = Array.isArray(value?.issues) && value.issues.length
+        ? value.issues.map((item) => item.message).filter(Boolean).slice(0, 3).join(" · ")
+        : "";
+      setError(issueText || value.message || text.actionError);
     } finally {
       setBusy(false);
     }
@@ -284,7 +287,7 @@ export default function BulkImportCustomersModal({
                   <option value="">{text.chooseAssignee}</option>
                   {assignees.map((member) => (
                     <option value={member.id} key={member.id}>
-                      {member.displayName} · {text.roles[member.role]}
+                      {member.displayName} · {text.roles[member.role] || member.role}
                     </option>
                   ))}
                 </select>
@@ -304,7 +307,7 @@ export default function BulkImportCustomersModal({
                       onChange={() => toggleRoundRobinMember(member.id)}
                     />
                     <span>
-                      {member.displayName} ({text.roles[member.role]})
+                      {member.displayName} ({text.roles[member.role] || member.role})
                     </span>
                   </label>
                 ))}

@@ -21,6 +21,8 @@ const ARABIC_DIGITS = {
   "۹": "9",
 };
 
+const INVISIBLE_PHONE_MARKS = /[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF]/g;
+const UNICODE_DASHES = /[\u2010-\u2015\u2212]/g;
 const PHONE_CHARS = /^\+?[\d\s().-]+$/;
 
 export function toAsciiDigits(value) {
@@ -31,6 +33,8 @@ export function toAsciiDigits(value) {
 export function cleanPhone(value, maximum = 40) {
   if (typeof value !== "string") return "";
   return toAsciiDigits(value)
+    .replace(INVISIBLE_PHONE_MARKS, "")
+    .replace(UNICODE_DASHES, "-")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, maximum);

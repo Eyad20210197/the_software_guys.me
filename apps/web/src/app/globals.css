@@ -3227,7 +3227,6 @@ footer {
   border-radius: 22px;
 }
 .sales-heading,
-.sales-heading > div,
 .sales-tabs,
 .sales-filters,
 .sales-assign,
@@ -3729,6 +3728,7 @@ html[dir="rtl"] .sales-card-check {
 .sales-dialog {
   width: min(620px, 100%);
   max-height: 92vh;
+  max-height: 92dvh;
   display: flex;
   flex-direction: column;
   background: #fff;
@@ -3741,6 +3741,7 @@ html[dir="rtl"] .sales-card-check {
 }
 .sales-dialog-header {
   display: flex;
+  flex-shrink: 0;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
@@ -3771,9 +3772,13 @@ html[dir="rtl"] .sales-card-check {
 }
 .sales-dialog-form,
 .sales-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
   padding: 20px 24px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   display: grid;
+  align-content: start;
   gap: 16px;
 }
 .sales-dialog-form label,
@@ -3865,6 +3870,7 @@ html[dir="rtl"] .sales-card-check {
 }
 .sales-dialog-actions {
   display: flex;
+  flex-shrink: 0;
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 24px 18px;
