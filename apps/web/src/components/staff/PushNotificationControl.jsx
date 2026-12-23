@@ -22,51 +22,53 @@ export default function PushNotificationControl({ user, locale, text }) {
   const [testing, setTesting] = useState(false);
   const [notice, setNotice] = useState(null);
 
+  async function loadPushState(isActive = () => true) {
+    try {
+      const config = await getPushConfig();
+      if (!isActive()) return null;
+      if (!config?.enabled || !config?.publicKey) {
+        setStatus("not-configured");
+        return { status: "not-configured", publicKey: null };
+      }
+      setPublicKey(config.publicKey);
+
+      if (isIosNonStandalone()) {
+        setStatus("ios-install");
+        return { status: "ios-install", publicKey: config.publicKey };
+      }
+      if (!isPushSupported()) {
+        setStatus("unsupported");
+        return { status: "unsupported", publicKey: config.publicKey };
+      }
+      if (Notification.permission === "denied") {
+        setStatus("denied");
+        return { status: "denied", publicKey: config.publicKey };
+      }
+
+      const existing = await getExistingPushSubscription();
+      if (!isActive()) return null;
+      if (existing) {
+        const synced = await syncExistingPushSubscription({
+          publicKey: config.publicKey,
+          locale,
+        }).catch(() => false);
+        if (!isActive()) return null;
+        const nextStatus = synced ? "subscribed" : "idle";
+        setStatus(nextStatus);
+        return { status: nextStatus, publicKey: config.publicKey };
+      }
+      setStatus("idle");
+      return { status: "idle", publicKey: config.publicKey };
+    } catch {
+      if (isActive()) setStatus("error");
+      return { status: "error", publicKey: null };
+    }
+  }
+
   useEffect(() => {
     if (!allowed) return undefined;
     let active = true;
-
-    async function initialize() {
-      try {
-        const config = await getPushConfig();
-        if (!active) return;
-        if (!config?.enabled || !config?.publicKey) {
-          setStatus("not-configured");
-          return;
-        }
-        setPublicKey(config.publicKey);
-
-        if (isIosNonStandalone()) {
-          setStatus("ios-install");
-          return;
-        }
-        if (!isPushSupported()) {
-          setStatus("unsupported");
-          return;
-        }
-        if (Notification.permission === "denied") {
-          setStatus("denied");
-          return;
-        }
-
-        const existing = await getExistingPushSubscription();
-        if (!active) return;
-        if (existing) {
-          const synced = await syncExistingPushSubscription({
-            publicKey: config.publicKey,
-            locale,
-          }).catch(() => false);
-          if (!active) return;
-          setStatus(synced ? "subscribed" : "idle");
-          return;
-        }
-        setStatus("idle");
-      } catch {
-        if (active) setStatus("error");
-      }
-    }
-
-    initialize();
+    loadPushState(() => active);
     return () => {
       active = false;
     };
@@ -92,23 +94,44 @@ export default function PushNotificationControl({ user, locale, text }) {
 
   async function handleToggle() {
     setNotice(null);
-    if (status === "ios-install") {
+    let currentStatus = status;
+    let currentPublicKey = publicKey;
+
+    if (currentStatus === "error") {
+      setBusy(true);
+      const reloaded = await loadPushState();
+      setBusy(false);
+      if (!reloaded || reloaded.status === "error") {
+        setNotice({ tone: "error", message: text.actionError });
+        return;
+      }
+      currentStatus = reloaded.status;
+      currentPublicKey = reloaded.publicKey;
+      if (currentStatus === "not-configured" || currentStatus === "unsupported") {
+        return;
+      }
+    }
+
+    if (currentStatus === "ios-install") {
       setNotice({ tone: "info", message: text.iosInstallHint });
       return;
     }
-    if (status === "denied") {
+    if (currentStatus === "denied") {
       setNotice({ tone: "error", message: text.deniedHint });
       return;
     }
 
     setBusy(true);
     try {
-      if (status === "subscribed") {
+      if (currentStatus === "subscribed") {
         await unsubscribeFromPush();
         setStatus("idle");
         setNotice({ tone: "info", message: text.disabledSuccess });
       } else {
-        const result = await subscribeToPush({ publicKey, locale });
+        const result = await subscribeToPush({
+          publicKey: currentPublicKey,
+          locale,
+        });
         if (result.status === "subscribed") {
           setStatus("subscribed");
           setNotice({ tone: "success", message: text.enabledSuccess });
@@ -153,7 +176,7 @@ export default function PushNotificationControl({ user, locale, text }) {
           type="button"
           className={`push-toggle-button ${isSubscribed ? "active" : ""} ${isDenied ? "blocked" : ""}`}
           onClick={handleToggle}
-          disabled={busy || status === "error"}
+          disabled={busy}
         >
           {busy ? (
             <LoaderCircle size={15} className="spin" />
